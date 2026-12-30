@@ -45,3 +45,17 @@ USB sideloading uses the defaults in `resources/settings/properties.xml` (Emeral
 1. In VS Code, run **`Monkey C: Export Project`** (or `./build.sh iq`) to create `bin/Nomad965.iq`.
 2. Go to [apps.garmin.com/developer/upload](https://apps.garmin.com/developer/upload), upload `Nomad965.iq`, and check **"Mark as Beta App"** (private to your Garmin account only — no public approval wait!).
 3. Open the **Garmin Connect IQ** app on your phone → **My Device** → **Beta Apps** → install **Nomad 965** and customize all settings anytime!
+
+---
+
+## Testing
+
+- **Offline Validation & Astronomical Regression Suite** (runs anywhere, also wired into GitHub Actions CI):
+  ```bash
+  python3 -m unittest discover -s tests -p "verify_*.py" -v
+  ```
+- **Garmin Connect IQ Unit Tests ("Run No Evil")** (in `source/tests/SalahCalculatorTest.mc`, automatically stripped from release builds):
+  ```bash
+  ./build.sh test
+  ```
+

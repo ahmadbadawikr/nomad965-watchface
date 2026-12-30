@@ -24,8 +24,9 @@ class SalahSchedule {
 }
 
 module SalahCalculator {
-    const D2R as Double = Math.PI / 180.0d;
-    const R2D as Double = 180.0d / Math.PI;
+    // Literal constants (avoids Monkey C non-literal const compiler errors)
+    const D2R as Double = 0.017453292519943295d;
+    const R2D as Double = 57.29577951308232d;
     const KAABA_LAT as Double = 21.4225d;
     const KAABA_LON as Double = 39.8262d;
 
@@ -119,9 +120,15 @@ module SalahCalculator {
         return Math.round(fixAngle(dAtan2(y, x))).toNumber() % 360;
     }
 
+    //! 16-point compass label (e.g., WNW for 295 deg)
     function compassLabel(deg as Number) as String {
-        var dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-        var idx = (((deg + 22) / 45) % 8);
+        var dirs = [
+            "N", "NNE", "NE", "ENE",
+            "E", "ESE", "SE", "SSE",
+            "S", "SSW", "SW", "WSW",
+            "W", "WNW", "NW", "NNW"
+        ] as Array<String>;
+        var idx = (((deg * 10 + 112) / 225) % 16);
         return dirs[idx];
     }
 
@@ -197,14 +204,16 @@ module SalahCalculator {
         out.qiblaDeg = computeQiblaDeg(lat, lon);
         out.qiblaDir = compassLabel(out.qiblaDeg);
 
-        // Determine next prayer & interval progress
-        var times = [out.fajr, out.dhuhr, out.asr, out.maghrib, out.isha] as Array<Double>;
+        // Handle post-midnight Isha cleanly for high-latitude summer travel (e.g. London in June)
+        var ishaOrd = (out.isha < out.maghrib) ? (out.isha + 24.0d) : out.isha;
+        var timesOrd = [out.fajr, out.dhuhr, out.asr, out.maghrib, ishaOrd] as Array<Double>;
+        var timesDisp = [out.fajr, out.dhuhr, out.asr, out.maghrib, out.isha] as Array<Double>;
         var names = ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"] as Array<String>;
         var shorts = ["FJR", "DHR", "ASR", "MGB", "ISH"] as Array<String>;
 
         var nextIdx = -1;
         for (var i = 0; i < 5; i++) {
-            if (times[i] > nowHours) {
+            if (timesOrd[i] > nowHours) {
                 nextIdx = i;
                 break;
             }
@@ -214,17 +223,17 @@ module SalahCalculator {
         var nextH as Double;
         if (nextIdx == -1) {
             nextIdx = 0;
-            prevH = times[4];
-            nextH = times[0] + 24.0d;
+            prevH = timesOrd[4];
+            nextH = timesOrd[0] + 24.0d;
         } else {
-            nextH = times[nextIdx];
-            prevH = (nextIdx == 0) ? (times[4] - 24.0d) : times[nextIdx - 1];
+            nextH = timesOrd[nextIdx];
+            prevH = (nextIdx == 0) ? (timesOrd[4] - 24.0d) : timesOrd[nextIdx - 1];
         }
 
         out.nextIndex = nextIdx;
         out.nextName = names[nextIdx];
         out.nextShort = shorts[nextIdx];
-        out.nextTime = times[nextIdx];
+        out.nextTime = timesDisp[nextIdx];
 
         var remMin = Math.round((nextH - nowHours) * 60.0d).toNumber();
         if (remMin < 1) { remMin = 1; }
