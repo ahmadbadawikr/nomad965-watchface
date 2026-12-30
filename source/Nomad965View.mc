@@ -15,7 +15,7 @@ class Nomad965View extends WatchUi.WatchFace {
     private var _accentColor as Number = 0x00E676;
     private var _secondaryColor as Number = 0x38BDF8;
     private var _dimAccentColor as Number = 0x0B5E35;
-    private var _barStyle as Number = 0; // 0=Segmented, 1=Smooth
+    private var _barStyle as Number = 1; // 0=Segmented, 1=Smooth
     private var _edgeNw as Number = 0;
     private var _edgeNe as Number = 1;
     private var _edgeSw as Number = 2;
@@ -101,7 +101,7 @@ class Nomad965View extends WatchUi.WatchFace {
             _dimAccentColor = 0x0B5E35;
         }
 
-        _barStyle = readPropNum("BarStyle", 0);
+        _barStyle = readPropNum("BarStyle", 1);
         _edgeNw = readPropNum("EdgeNw", 0);
         _edgeNe = readPropNum("EdgeNe", 1);
         _edgeSw = readPropNum("EdgeSw", 2);
@@ -344,6 +344,13 @@ class Nomad965View extends WatchUi.WatchFace {
                 if (fillEnd != startDeg) {
                     dc.setColor(col, Graphics.COLOR_TRANSPARENT);
                     dc.drawArc(cx, cy, r, dir, startDeg, fillEnd);
+                    // Rounded tip cap + crisp white progress dot (Connect IQ 0 deg = 3 o'clock, CCW)
+                    var endRad = fillEnd.toDouble() * Math.PI / 180.0d;
+                    var tipX = cx + Math.round(Math.cos(endRad) * r.toDouble()).toNumber();
+                    var tipY = cy - Math.round(Math.sin(endRad) * r.toDouble()).toNumber();
+                    dc.fillCircle(tipX, tipY, penW / 2);
+                    dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                    dc.fillCircle(tipX, tipY, 2);
                 }
             }
             return;

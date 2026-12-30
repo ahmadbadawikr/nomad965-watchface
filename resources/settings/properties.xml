@@ -2,7 +2,7 @@
     <!-- 0: Emerald Mint, 1: Amp Yellow, 2: Electric Cyan, 3: Desert Gold, 4: Trail Orange, 5: Stealth Ice -->
     <property id="ThemeId" type="number">0</property>
     <!-- 0: Segmented, 1: Smooth -->
-    <property id="BarStyle" type="number">0</property>
+    <property id="BarStyle" type="number">1</property>
     <!-- 0: Kemenag RI, 1: MWL, 2: Umm Al-Qura, 3: Egyptian, 4: ISNA -->
     <property id="SalahMethod" type="number">0</property>
     <!-- 1: Shafi'i, 2: Hanafi -->
