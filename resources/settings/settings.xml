@@ -1,0 +1,108 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <setting propertyKey="@Properties.ThemeId" title="@Strings.SettingThemeTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ThemeEmerald</listEntry>
+            <listEntry value="1">@Strings.ThemeAmp</listEntry>
+            <listEntry value="2">@Strings.ThemeCyan</listEntry>
+            <listEntry value="3">@Strings.ThemeGold</listEntry>
+            <listEntry value="4">@Strings.ThemeOrange</listEntry>
+            <listEntry value="5">@Strings.ThemeIce</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.BarStyle" title="@Strings.SettingBarStyleTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.BarSegmented</listEntry>
+            <listEntry value="1">@Strings.BarSmooth</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.SalahMethod" title="@Strings.SettingSalahMethodTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MethodKemenag</listEntry>
+            <listEntry value="1">@Strings.MethodMwl</listEntry>
+            <listEntry value="2">@Strings.MethodMakkah</listEntry>
+            <listEntry value="3">@Strings.MethodEgypt</listEntry>
+            <listEntry value="4">@Strings.MethodIsna</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.AsrFactor" title="@Strings.SettingAsrTitle">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.AsrShafii</listEntry>
+            <listEntry value="2">@Strings.AsrHanafi</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.HomeTzOffset" title="@Strings.SettingHomeTzTitle">
+        <settingConfig type="numeric" min="-12" max="14" />
+    </setting>
+
+    <setting propertyKey="@Properties.HomeLabel" title="@Strings.SettingHomeLabelTitle">
+        <settingConfig type="alphaNumeric" maxLength="4" />
+    </setting>
+
+    <setting propertyKey="@Properties.DefaultLat" title="@Strings.SettingDefaultLatTitle">
+        <settingConfig type="numeric" min="-90" max="90" />
+    </setting>
+
+    <setting propertyKey="@Properties.DefaultLon" title="@Strings.SettingDefaultLonTitle">
+        <settingConfig type="numeric" min="-180" max="180" />
+    </setting>
+
+    <setting propertyKey="@Properties.ActiveGoal" title="@Strings.SettingActiveGoalTitle">
+        <settingConfig type="numeric" min="30" max="1000" />
+    </setting>
+
+    <setting propertyKey="@Properties.EdgeNw" title="@Strings.SettingNwBarTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricBodyBat</listEntry>
+            <listEntry value="1">@Strings.MetricBattery</listEntry>
+            <listEntry value="2">@Strings.MetricActive</listEntry>
+            <listEntry value="3">@Strings.MetricSteps</listEntry>
+            <listEntry value="4">@Strings.MetricStress</listEntry>
+            <listEntry value="5">@Strings.MetricSpo2</listEntry>
+            <listEntry value="6">@Strings.MetricCalories</listEntry>
+            <listEntry value="7">@Strings.MetricFloors</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.EdgeNe" title="@Strings.SettingNeBarTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricBodyBat</listEntry>
+            <listEntry value="1">@Strings.MetricBattery</listEntry>
+            <listEntry value="2">@Strings.MetricActive</listEntry>
+            <listEntry value="3">@Strings.MetricSteps</listEntry>
+            <listEntry value="4">@Strings.MetricStress</listEntry>
+            <listEntry value="5">@Strings.MetricSpo2</listEntry>
+            <listEntry value="6">@Strings.MetricCalories</listEntry>
+            <listEntry value="7">@Strings.MetricFloors</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.EdgeSw" title="@Strings.SettingSwBarTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricBodyBat</listEntry>
+            <listEntry value="1">@Strings.MetricBattery</listEntry>
+            <listEntry value="2">@Strings.MetricActive</listEntry>
+            <listEntry value="3">@Strings.MetricSteps</listEntry>
+            <listEntry value="4">@Strings.MetricStress</listEntry>
+            <listEntry value="5">@Strings.MetricSpo2</listEntry>
+            <listEntry value="6">@Strings.MetricCalories</listEntry>
+            <listEntry value="7">@Strings.MetricFloors</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.EdgeSe" title="@Strings.SettingSeBarTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricBodyBat</listEntry>
+            <listEntry value="1">@Strings.MetricBattery</listEntry>
+            <listEntry value="2">@Strings.MetricActive</listEntry>
+            <listEntry value="3">@Strings.MetricSteps</listEntry>
+            <listEntry value="4">@Strings.MetricStress</listEntry>
+            <listEntry value="5">@Strings.MetricSpo2</listEntry>
+            <listEntry value="6">@Strings.MetricCalories</listEntry>
+            <listEntry value="7">@Strings.MetricFloors</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

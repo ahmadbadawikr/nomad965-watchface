@@ -1,0 +1,22 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- 0: Emerald Mint, 1: Amp Yellow, 2: Electric Cyan, 3: Desert Gold, 4: Trail Orange, 5: Stealth Ice -->
+    <property id="ThemeId" type="number">0</property>
+    <!-- 0: Segmented, 1: Smooth -->
+    <property id="BarStyle" type="number">0</property>
+    <!-- 0: Kemenag RI, 1: MWL, 2: Umm Al-Qura, 3: Egyptian, 4: ISNA -->
+    <property id="SalahMethod" type="number">0</property>
+    <!-- 1: Shafi'i, 2: Hanafi -->
+    <property id="AsrFactor" type="number">1</property>
+    <!-- Home timezone offset in hours from UTC (e.g. 7 for WIB/Jakarta) -->
+    <property id="HomeTzOffset" type="number">7</property>
+    <property id="HomeLabel" type="string">JKT</property>
+    <!-- Fallback GPS coordinates used only until watch obtains first GPS / weather fix -->
+    <property id="DefaultLat" type="float">-6.2088</property>
+    <property id="DefaultLon" type="float">106.8456</property>
+    <property id="ActiveGoal" type="number">150</property>
+    <!-- Edge bar metrics: 0=BodyBat, 1=Battery, 2=ActiveMin, 3=Steps, 4=Stress, 5=SpO2, 6=Calories, 7=Floors -->
+    <property id="EdgeNw" type="number">0</property>
+    <property id="EdgeNe" type="number">1</property>
+    <property id="EdgeSw" type="number">2</property>
+    <property id="EdgeSe" type="number">3</property>
+</properties>

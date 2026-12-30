@@ -1,0 +1,46 @@
+<strings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <string id="AppName">Nomad 965</string>
+
+    <string id="SettingThemeTitle">Accent Theme</string>
+    <string id="ThemeEmerald">Emerald Mint</string>
+    <string id="ThemeAmp">Amp Yellow</string>
+    <string id="ThemeCyan">Electric Cyan</string>
+    <string id="ThemeGold">Desert Gold</string>
+    <string id="ThemeOrange">Trail Orange</string>
+    <string id="ThemeIce">Stealth Ice</string>
+
+    <string id="SettingBarStyleTitle">Edge Bar Style</string>
+    <string id="BarSegmented">Segmented (10 Blocks)</string>
+    <string id="BarSmooth">Smooth Arc</string>
+
+    <string id="SettingSalahMethodTitle">Salah Calculation Method</string>
+    <string id="MethodKemenag">Kemenag RI (20 / 18 deg)</string>
+    <string id="MethodMwl">Muslim World League (18 / 17 deg)</string>
+    <string id="MethodMakkah">Umm Al-Qura (18.5 deg / 90m)</string>
+    <string id="MethodEgypt">Egyptian General (19.5 / 17.5 deg)</string>
+    <string id="MethodIsna">ISNA (15 / 15 deg)</string>
+
+    <string id="SettingAsrTitle">Asr Calculation (Madhab)</string>
+    <string id="AsrShafii">Shafi'i / Standard (1x)</string>
+    <string id="AsrHanafi">Hanafi (2x)</string>
+
+    <string id="SettingHomeTzTitle">Home Timezone Offset (UTC Hours)</string>
+    <string id="SettingHomeLabelTitle">Home Clock Label (3 Letters)</string>
+    <string id="SettingDefaultLatTitle">Fallback Latitude (Before First GPS)</string>
+    <string id="SettingDefaultLonTitle">Fallback Longitude (Before First GPS)</string>
+    <string id="SettingActiveGoalTitle">Weekly Active Minutes Goal</string>
+
+    <string id="SettingNwBarTitle">Top-Left Edge Bar (NW)</string>
+    <string id="SettingNeBarTitle">Top-Right Edge Bar (NE)</string>
+    <string id="SettingSwBarTitle">Bottom-Left Edge Bar (SW)</string>
+    <string id="SettingSeBarTitle">Bottom-Right Edge Bar (SE)</string>
+
+    <string id="MetricBodyBat">Body Battery</string>
+    <string id="MetricBattery">Battery % + Days</string>
+    <string id="MetricActive">Weekly Active Min</string>
+    <string id="MetricSteps">Daily Steps Goal</string>
+    <string id="MetricStress">Stress Level</string>
+    <string id="MetricSpo2">Pulse Ox (SpO2)</string>
+    <string id="MetricCalories">Daily Calories</string>
+    <string id="MetricFloors">Floors Climbed</string>
+</strings>

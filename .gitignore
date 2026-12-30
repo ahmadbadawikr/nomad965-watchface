@@ -1,0 +1,8 @@
+bin/
+*.prg
+*.iq
+*.prg.debug.xml
+*.der
+*.pem
+.DS_Store
+.vscode/
