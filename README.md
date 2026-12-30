@@ -1,5 +1,7 @@
 # Nomad 965 — Garmin Forerunner 965 Watch Face
 
+![Nomad 965 Watch Face Preview](docs/preview.png)
+
 A 454×454 AMOLED Split HUD watch face built specifically for the **Garmin Forerunner 965 (`fr965`)** for travelers who lift, hike, and swim — featuring **100% offline astronomical GPS Salah times & Qibla bearing**.
 
 ## Features
