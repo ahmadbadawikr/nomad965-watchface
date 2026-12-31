@@ -246,8 +246,8 @@ module SalahCalculator {
             }
         }
 
-        var prevH as Double;
-        var nextH as Double;
+        var prevH = 0.0d;
+        var nextH = 0.0d;
         if (nextIdx == -1) {
             nextIdx = 0;
             prevH = timesOrd[4];

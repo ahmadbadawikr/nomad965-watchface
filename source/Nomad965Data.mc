@@ -140,7 +140,7 @@ class NomadDataProvider {
     }
 
     private function resolveLocation(snap as NomadSnapshot, wx as Weather.CurrentConditions?) as Void {
-        var loc as Position.Location? = null;
+        var loc = null;
 
         if (wx != null) {
             var wxLoc = wx.observationLocationPosition;
@@ -506,10 +506,10 @@ class NomadDataProvider {
                     :order => SensorHistory.ORDER_OLDEST_FIRST
                 });
                 if (iter != null) {
-                    var firstVal as Float? = null;
-                    var firstTs as Number = 0;
-                    var lastVal as Float? = null;
-                    var lastTs as Number = 0;
+                    var firstVal = null;
+                    var firstTs = 0;
+                    var lastVal = null;
+                    var lastTs = 0;
                     var sample = iter.next();
                     while (sample != null) {
                         var sd = sample.data;
