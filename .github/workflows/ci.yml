@@ -22,3 +22,85 @@ jobs:
         run: |
           bash -n build.sh
           python3 -W error -m unittest discover -s tests -p "verify_*.py" -v
+
+  build-watchface:
+    name: Build watch face (monkeyc, fr965)
+    runs-on: ubuntu-latest
+    env:
+      CIQ_SDK_VERSION: "9.3.1"
+      CIQ_CLI_VERSION: "0.8.4"
+      CIQ_CLI_SHA256: "5d57b8f9cfcd02d3b3f48e19d6daca0480e4c6f627926f15d8617ef8a6f57e0b"
+      # Hash of the Garmin Connect IQ SDK agreement accepted for CI. If Garmin
+      # publishes a new agreement, review it and update this value:
+      #   connect-iq-sdk-manager agreement view
+      CIQ_AGREEMENT_HASH: "CC737BBBA104D7740D5BBCF27D0F6382"
+    steps:
+      - name: Check for Garmin credentials
+        id: creds
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          if [[ -n "$GARMIN_USERNAME" && -n "$GARMIN_PASSWORD" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping monkeyc build: add GARMIN_USERNAME and GARMIN_PASSWORD repository secrets to enable it."
+          fi
+
+      - name: Checkout repository
+        if: steps.creds.outputs.available == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        if: steps.creds.outputs.available == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Connect IQ SDK and device files
+        if: steps.creds.outputs.available == 'true'
+        id: ciq-cache
+        uses: actions/cache@v4
+        with:
+          # Only the SDK and device files: sdkmanager-config.ini holds the
+          # Garmin login token and must not go into the cache.
+          path: |
+            ~/.Garmin/ConnectIQ/Sdks
+            ~/.Garmin/ConnectIQ/Devices
+          key: ciq-${{ env.CIQ_SDK_VERSION }}-${{ hashFiles('manifest.xml') }}
+
+      - name: Install Connect IQ SDK manager CLI
+        if: steps.creds.outputs.available == 'true'
+        run: |
+          archive="connect-iq-sdk-manager-cli_${CIQ_CLI_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfLO "https://github.com/lindell/connect-iq-sdk-manager-cli/releases/download/v${CIQ_CLI_VERSION}/${archive}"
+          echo "${CIQ_CLI_SHA256}  ${archive}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$archive" -C "$HOME/.local/bin" connect-iq-sdk-manager
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Accept Connect IQ SDK agreement
+        if: steps.creds.outputs.available == 'true'
+        run: connect-iq-sdk-manager agreement accept --agreement-hash="$CIQ_AGREEMENT_HASH"
+
+      - name: Download SDK and fr965 device files
+        if: steps.creds.outputs.available == 'true' && steps.ciq-cache.outputs.cache-hit != 'true'
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          connect-iq-sdk-manager login
+          connect-iq-sdk-manager sdk set "$CIQ_SDK_VERSION"
+          connect-iq-sdk-manager device download --manifest=manifest.xml
+
+      - name: Build sideload PRG and store package
+        if: steps.creds.outputs.available == 'true'
+        run: |
+          connect-iq-sdk-manager sdk set "$CIQ_SDK_VERSION"
+          export PATH="$(connect-iq-sdk-manager sdk current-path --bin):$PATH"
+          # build.sh signs with a throwaway key generated on the runner.
+          ./build.sh
+          ./build.sh iq
+          ls -la bin/Nomad965.prg bin/Nomad965.iq
