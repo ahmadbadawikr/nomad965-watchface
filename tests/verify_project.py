@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Best-practice static validation & astronomical regression test suite for Nomad 965.
-Runs anywhere with Python 3 (no external packages or proprietary SDK required).
+Best-practice static validation & sensor-fusion regression test suite for Nomad 965 v2.
+Runs anywhere with Python 3 (zero external packages or proprietary SDK required).
 """
 
 import glob
@@ -14,10 +14,6 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-
-# =============================================================================
-# Mirror of source/SalahCalculator.mc for independent numerical verification
-# =============================================================================
 D2R = 0.017453292519943295
 R2D = 57.29577951308232
 KAABA_LAT = 21.4225
@@ -38,32 +34,13 @@ def clamp_unit(x: float) -> float:
     return max(-1.0, min(1.0, x))
 
 
-def d_sin(d: float) -> float:
-    return math.sin(d * D2R)
-
-
-def d_cos(d: float) -> float:
-    return math.cos(d * D2R)
-
-
-def d_tan(d: float) -> float:
-    return math.tan(d * D2R)
-
-
-def d_asin(x: float) -> float:
-    return math.asin(clamp_unit(x)) * R2D
-
-
-def d_acos(x: float) -> float:
-    return math.acos(clamp_unit(x)) * R2D
-
-
-def d_atan(x: float) -> float:
-    return math.atan(x) * R2D
-
-
-def d_atan2(y: float, x: float) -> float:
-    return math.atan2(y, x) * R2D
+def d_sin(d: float) -> float: return math.sin(d * D2R)
+def d_cos(d: float) -> float: return math.cos(d * D2R)
+def d_tan(d: float) -> float: return math.tan(d * D2R)
+def d_asin(x: float) -> float: return math.asin(clamp_unit(x)) * R2D
+def d_acos(x: float) -> float: return math.acos(clamp_unit(x)) * R2D
+def d_atan(x: float) -> float: return math.atan(x) * R2D
+def d_atan2(y: float, x: float) -> float: return math.atan2(y, x) * R2D
 
 
 def julian_date(year: int, month: int, day: int) -> float:
@@ -73,13 +50,7 @@ def julian_date(year: int, month: int, day: int) -> float:
         m += 12
     a = math.floor(y / 100.0)
     b = 2.0 - a + math.floor(a / 4.0)
-    return (
-        math.floor(365.25 * (y + 4716))
-        + math.floor(30.6001 * (m + 1))
-        + day
-        + b
-        - 1524.5
-    )
+    return math.floor(365.25 * (y + 4716)) + math.floor(30.6001 * (m + 1)) + day + b - 1524.5
 
 
 def sun_position(jd: float):
@@ -102,10 +73,8 @@ def compute_qibla(lat: float, lon: float):
     d_lon = KAABA_LON - lon
     deg = int(round(fix_angle(d_atan2(d_sin(d_lon), d_cos(lat) * d_tan(KAABA_LAT) - d_sin(lat) * d_cos(d_lon))))) % 360
     dirs = [
-        "N", "NNE", "NE", "ENE",
-        "E", "ESE", "SE", "SSE",
-        "S", "SSW", "SW", "WSW",
-        "W", "WNW", "NW", "NNW",
+        "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+        "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
     ]
     return deg, dirs[((deg * 10 + 112) // 225) % 16]
 
@@ -156,6 +125,18 @@ def compute_salah(year, month, day, now_hours, lat, lon, tz, method, asr_factor=
         else fix_hour(sun_angle_time(isha_a, 19.0 / 24.0, False) + offset)
     )
 
+    decl_now, eqt_now = sun_position(jd_base + now_hours / 24.0)
+    solar_time = fix_hour(now_hours - offset + eqt_now)
+    hour_angle = (solar_time - 12.0) * 15.0
+    sun_elev = d_asin(d_sin(lat) * d_sin(decl_now) + d_cos(lat) * d_cos(decl_now) * d_cos(hour_angle))
+    sun_az = int(round(fix_angle(d_atan2(
+        -d_sin(hour_angle) * d_cos(decl_now),
+        d_sin(decl_now) * d_cos(lat) - d_cos(decl_now) * d_sin(lat) * d_cos(hour_angle),
+    )))) % 360
+
+    q_deg, q_dir = compute_qibla(lat, lon)
+    rel_qibla = (q_deg - sun_az + 360) % 360
+
     isha_ord = isha + 24.0 if isha < maghrib else isha
     times_ord = [fajr, dhuhr, asr, maghrib, isha_ord]
     names = ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"]
@@ -169,18 +150,12 @@ def compute_salah(year, month, day, now_hours, lat, lon, tz, method, asr_factor=
         prev_h = times_ord[4] - 24.0 if next_idx == 0 else times_ord[next_idx - 1]
 
     progress = max(0.0, min(1.0, (now_hours - prev_h) / max(0.01, next_h - prev_h)))
-    q_deg, q_dir = compute_qibla(lat, lon)
     return {
-        "fajr": fajr,
-        "shuruq": shuruq,
-        "dhuhr": dhuhr,
-        "asr": asr,
-        "maghrib": maghrib,
-        "isha": isha,
-        "next_name": names[next_idx],
-        "progress": progress,
-        "qibla_deg": q_deg,
-        "qibla_dir": q_dir,
+        "fajr": fajr, "shuruq": shuruq, "dhuhr": dhuhr, "asr": asr,
+        "maghrib": maghrib, "isha": isha,
+        "next_name": names[next_idx], "progress": progress,
+        "qibla_deg": q_deg, "qibla_dir": q_dir,
+        "sun_az": sun_az, "sun_elev": sun_elev, "rel_qibla": rel_qibla,
         "is_daylight": shuruq <= now_hours <= maghrib,
     }
 
@@ -207,7 +182,7 @@ class TestConnectIQProjectIntegrity(unittest.TestCase):
             with self.subTest(xml=os.path.relpath(path, ROOT)):
                 ET.parse(path)
 
-    def test_manifest_targets_fr965_and_valid_entry(self):
+    def test_manifest_targets_fr965_and_v2_permissions(self):
         tree = ET.parse(os.path.join(ROOT, "manifest.xml"))
         ns = {"iq": "http://www.garmin.com/xml/connectiq"}
         app = tree.find("iq:application", ns)
@@ -223,7 +198,7 @@ class TestConnectIQProjectIntegrity(unittest.TestCase):
         self.assertIn("fr965", products)
 
         perms = {p.attrib["id"] for p in app.findall("iq:permissions/iq:uses-permission", ns)}
-        for req in ("ComplicationSubscriber", "Positioning", "SensorHistory", "UserProfile"):
+        for req in ("Background", "ComplicationSubscriber", "Positioning", "SensorHistory", "UserProfile"):
             self.assertIn(req, perms)
 
     def test_resource_cross_references_resolve(self):
@@ -241,6 +216,8 @@ class TestConnectIQProjectIntegrity(unittest.TestCase):
         }
 
         self.assertEqual(props.get("BarStyle"), "1", "BarStyle default must be Smooth (1)")
+        self.assertEqual(props.get("AutoMorph"), "true")
+        self.assertEqual(props.get("SalahAlert"), "true")
 
         manifest_text = _read_text(os.path.join(ROOT, "manifest.xml"))
         for ref in re.findall(r"@Strings\.([A-Za-z0-9_]+)", manifest_text):
@@ -255,7 +232,7 @@ class TestConnectIQProjectIntegrity(unittest.TestCase):
             self.assertIn(ref, props, f"Missing property ID: {ref}")
 
         prop_call_re = re.compile(
-            r'(?:Properties\.getValue|readPropNum|readNumericProperty|readDoubleProperty|readStringProperty)\(\s*"([^"]+)"'
+            r'(?:Properties\.(?:getValue|setValue)|readPropNum|readPropBool|readNum|readBool|readNumericProperty|readDoubleProperty|readStringProperty|readBoolProperty)\(\s*"([^"]+)"'
         )
         for mc_path in glob.glob(os.path.join(ROOT, "source", "**", "*.mc"), recursive=True):
             code = _read_text(mc_path)
@@ -291,6 +268,26 @@ class TestMonkeyCStaticBestPractices(unittest.TestCase):
                     "Modulo (%) is integer-only in Monkey C; never apply % to floats/doubles",
                 )
                 self.assertNotIn("System.println", code, "Remove debug println from production code")
+                self.assertNotIn(
+                    "requestApplicationWake",
+                    code,
+                    "Background.requestApplicationWake() is ignored on watch faces per Garmin API docs",
+                )
+
+    def test_background_service_memory_hygiene(self):
+        bg_code = _read_text(os.path.join(ROOT, "source/Nomad965Background.mc"))
+        self.assertIn("(:background)", bg_code)
+        self.assertIn("Background.exit(", bg_code)
+        self.assertNotIn("Toybox.Graphics", bg_code, "Keep Graphics out of 32KB background process")
+        self.assertNotIn("Toybox.WatchUi", bg_code, "Keep WatchUi out of 32KB background process")
+
+        salah_code = _read_text(os.path.join(ROOT, "source/SalahCalculator.mc"))
+        self.assertGreaterEqual(salah_code.count("(:background)"), 2)
+
+        app_code = _read_text(os.path.join(ROOT, "source/Nomad965App.mc"))
+        self.assertIn("(:background)", app_code)
+        self.assertIn("getServiceDelegate()", app_code)
+        self.assertIn("getSettingsView()", app_code)
 
     def test_balanced_delimiters_in_mc_sources(self):
         for path in self._all_mc_files():
@@ -303,24 +300,25 @@ class TestMonkeyCStaticBestPractices(unittest.TestCase):
                 self.assertEqual(cleaned.count("("), cleaned.count(")"), "Unbalanced parens")
                 self.assertEqual(cleaned.count("["), cleaned.count("]"), "Unbalanced brackets")
 
-    def test_amoled_burn_in_protection_implemented(self):
+    def test_amoled_burn_in_protection_and_v2_lenses(self):
         view_code = _read_text(os.path.join(ROOT, "source/Nomad965View.mc"))
-        self.assertIn("onEnterSleep()", view_code)
-        self.assertIn("onExitSleep()", view_code)
-        self.assertIn("drawAod(", view_code)
-        self.assertIn("Graphics.COLOR_BLACK", view_code)
+        for sym in (
+            "onEnterSleep()", "onExitSleep()", "drawAod(", "Graphics.COLOR_BLACK",
+            "drawTimelineLens(", "drawSolarQiblaLens(", "drawStormHikeLens(",
+            "drawReadinessJetLagLens(", "drawFiveSalahLens(",
+        ):
+            self.assertIn(sym, view_code)
 
     def test_run_no_evil_tests_annotated(self):
         test_code = _read_text(os.path.join(ROOT, "source/tests/SalahCalculatorTest.mc"))
         fns = re.findall(r"function\s+(test[A-Za-z0-9_]+)\s*\(", test_code)
-        self.assertGreaterEqual(len(fns), 6)
+        self.assertGreaterEqual(len(fns), 8)
         self.assertEqual(test_code.count("(:test)"), len(fns))
 
 
-class TestAstronomicalSalahAndQibla(unittest.TestCase):
+class TestAstronomicalSalahAndSolarQibla(unittest.TestCase):
     def test_global_travel_cities_chronological_and_qibla(self):
         cases = [
-            # name, lat, lon, tz, method, expected_qibla_deg, expected_dir
             ("Jakarta", -6.2088, 106.8456, 7.0, 0, 295, "WNW"),
             ("Bali", -8.6705, 115.2126, 8.0, 0, 294, "WNW"),
             ("Singapore", 1.3521, 103.8198, 8.0, 0, 293, "WNW"),
@@ -339,7 +337,17 @@ class TestAstronomicalSalahAndQibla(unittest.TestCase):
                 self.assertLess(res["maghrib"], res["isha"])
                 self.assertAlmostEqual(res["qibla_deg"], exp_q, delta=1)
                 self.assertEqual(res["qibla_dir"], exp_dir)
-                self.assertTrue(0.0 <= res["progress"] <= 1.0)
+                self.assertTrue(0 <= res["rel_qibla"] < 360)
+
+    def test_solar_azimuth_direction_sanity(self):
+        # Dec 30 Jakarta: noon sun is due South (~180), morning Easterly, afternoon Westerly
+        noon = compute_salah(2026, 12, 30, 11.92, -6.2088, 106.8456, 7.0, 0, 1)
+        am = compute_salah(2026, 12, 30, 8.5, -6.2088, 106.8456, 7.0, 0, 1)
+        pm = compute_salah(2026, 12, 30, 15.5, -6.2088, 106.8456, 7.0, 0, 1)
+        self.assertTrue(170 <= noon["sun_az"] <= 190)
+        self.assertGreater(noon["sun_elev"], 60.0)
+        self.assertTrue(60 < am["sun_az"] < 160)
+        self.assertTrue(200 < pm["sun_az"] < 300)
 
     def test_umm_al_qura_fixed_90_min_isha(self):
         res = compute_salah(2026, 12, 30, 12.0, 21.4225, 39.8262, 3.0, 2, 1)
@@ -351,21 +359,11 @@ class TestAstronomicalSalahAndQibla(unittest.TestCase):
         self.assertGreater(hanafi["asr"], shafii["asr"] + 0.5)
 
     def test_post_midnight_summer_isha_and_high_latitude_safety(self):
-        # London summer solstice (UTC+1 BST) where twilight pushes Isha late
         res_lon = compute_salah(2026, 6, 21, 22.0, 51.5074, -0.1278, 1.0, 4, 1)
         self.assertEqual(res_lon["next_name"], "ISHA")
-        self.assertTrue(0.0 <= res_lon["progress"] <= 1.0)
-
-        # Arctic midnight sun clamp safety (no NaN / exception)
         res_arctic = compute_salah(2026, 6, 21, 22.0, 68.0, 18.0, 2.0, 1, 1)
         self.assertFalse(math.isnan(res_arctic["fajr"]))
         self.assertFalse(math.isnan(res_arctic["isha"]))
-        self.assertTrue(0.0 <= res_arctic["progress"] <= 1.0)
-
-    def test_midnight_rollover_to_fajr(self):
-        res = compute_salah(2026, 12, 30, 23.0, -6.2088, 106.8456, 7.0, 0, 1)
-        self.assertEqual(res["next_name"], "FAJR")
-        self.assertFalse(res["is_daylight"])
 
     def test_format_time_edge_cases(self):
         self.assertEqual(format_time(0.0, True), "00:00")

@@ -1,17 +1,20 @@
-# Nomad 965 — Garmin Forerunner 965 Watch Face
+# Nomad 965 v2 — Unleashed Garmin Forerunner 965 Watch Face
 
-![Nomad 965 Watch Face Preview](docs/preview.png)
+![Nomad 965 v2 Watch Face Preview](docs/preview.png)
 
-A 454×454 AMOLED Split HUD watch face built specifically for the **Garmin Forerunner 965 (`fr965`)** for travelers who lift, hike, and swim — featuring **100% offline astronomical GPS Salah times & Qibla bearing**.
+A 454×454 AMOLED sensor-fusion watch face built specifically for the **Garmin Forerunner 965 (`fr965`)** for travelers who lift, hike, and swim — combining **100% offline GPS Salah times**, a **Solar-Relative Qibla Radar**, an **Offline Barometric Storm Predictor**, a **12-hour Salah + Hourly Rain Day-Timeline**, **Contextual Auto-Morphing**, **Jet-Lag & Gym Readiness**, and **Native On-Watch Settings**.
 
-## Features
+## What Makes Nomad 965 v2 Unique
 
-- **4 Curved-Text Quadrant Edge Loading Bars** (`NW`: Body Battery, `NE`: Battery % + Days, `SW`: Weekly Active Min, `SE`: Steps — all reassignable, Segmented or Smooth).
-- **Offline GPS Salah & Qibla Engine** (`source/SalahCalculator.mc`): Computes Fajr, Shuruq, Dhuhr, Asr, Maghrib, Isha, live countdown, interval progress bar, and Qibla azimuth directly on the watch from your last GPS / Weather fix — zero internet needed. Supports **Kemenag RI**, **MWL**, **Umm Al-Qura**, **Egyptian**, and **ISNA** with **Shafi'i / Hanafi** Asr.
-- **Local Travel Conditions**: GPS city/UTC header, Home/UTC dual clock, local Temp + Hi/Lo, Rain %, Wind, Humidity, Daylight sun-position bar, plus always-visible Altitude, Barometer (hPa), and Sunrise/Sunset.
-- **Gym / Hike / Swim Fitness**: Live HR + Resting HR + 4-hour HR sparkline, Recovery Time, SpO2, Stress, Calories, Floors, and Weekly Active Minutes.
-- **Press-and-Hold Smart Deck**: Press & hold the lower dial to cycle between **Gym / Body** (`Stress · Kcal · Floors`), **All 5 Salah Timetable** (`FJR · DHR · ASR · MGB · ISH`), and **Hike / Env** (`Altitude · Baro · Resp`). Press & hold Weather or HR on the right to jump straight into the native Garmin widget.
-- **AMOLED Burn-In Safe AOD**: Dim stacked numerals with per-minute orbital shifting (<10% lit pixels).
+- **Offline Barometric Storm Predictor (`Nomad965Analytics.mc`)**: Reads 6 hours of `SensorHistory.getPressureHistory()`, plots a live pressure trend curve, and calculates the 3-hour derivative ($\Delta P / 3\text{h}$). A drop $\ge 3.0\text{ hPa}$ triggers an offline **`! STORM`** alert banner — ideal for remote hikes with zero cell signal.
+- **Solar-Relative Qibla Finder (`SalahCalculator.mc`)**: Computes instantaneous **Solar Azimuth** and **Qibla Azimuth** offline from GPS + time. Point 12 o'clock (`☀`) toward the sun in the sky and the golden Kaaba pointer aims directly at Makkah (`QiblaAz - SunAz`) — immune to compass calibration drift and metal interference.
+- **12-Hour Salah + Hourly Rain Day-Timeline**: Fuses `Weather.getHourlyForecast()` precipitation probability bars with golden Salah markers (`F`, `D`, `A`, `M`, `I`) so you immediately spot dry daylight windows for hiking, swimming, or gym sessions.
+- **Contextual Auto-Morphing HUD**: Automatically switches banners and bottom lenses based on real-time priority (`STORM > PRE-SALAH (<15m) > WORKOUT HR (>=115 bpm) > HIKE (>=500m) > MANUAL`). Press & hold the lower dial anytime to manually cycle all **5 Smart Deck Lenses** (`Timeline` → `Solar Qibla` → `Storm/Hike` → `Readiness/Jet-Lag` → `All 5 Salah`) with a 2-minute manual hold.
+- **Travel Jet-Lag & Gym Readiness Engine**: Computes Body Battery drain/recharge velocity ($\Delta\text{BB}/\text{hr}$) over 2h, synthesizes an instant **`PUSH HARD` / `MODERATE` / `RECOVER`** cue, and tracks your **Home Circadian Bio-Phase** (`PEAK`, `WAKE`, `WIND-DN`, `SLEEP`) when crossing timezones.
+- **Pre-Salah Background Temporal Service + Native On-Watch `Menu2` Settings**:
+  - `Nomad965BackgroundService` schedules an offline temporal wake 10 minutes before each Salah to refresh the high-contrast Pre-Salah Alert Banner *(note: Garmin Connect IQ restricts vibration/popup wake prompts to Device Apps/Widgets and ignores them on Watch Faces, so Nomad 965 uses the maximum watch-face-sanctioned visual alert + Auto-Morph Qibla lens)*.
+  - Hold **UP → Watch Face → Customize** directly on your FR965 to change Theme, Smooth/Segmented edge bars, Salah Method (Kemenag RI / MWL / Umm Al-Qura / Egyptian / ISNA), Asr Madhab (Shafi'i / Hanafi), Auto-Morph, Pre-Salah Banner, and Home Timezone — **no phone required** even when USB-sideloaded!
+- **4 Smooth Curved-Text Quadrant Edge Loading Bars + AMOLED Burn-In Safe AOD**: Smooth rounded arcs with bright progress tips (`Body Battery`, `Battery % + Days`, `Weekly Active Min`, `Daily Steps`), plus per-minute orbital-shifting AOD (`<10%` lit pixels).
 
 ---
 
@@ -19,43 +22,38 @@ A 454×454 AMOLED Split HUD watch face built specifically for the **Garmin Forer
 
 ### Step 1: Install Garmin Connect IQ SDK (5 minutes, Free)
 1. Download the **Garmin Connect IQ SDK Manager** from [developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/) (macOS, Windows, or Linux).
-2. Open SDK Manager, sign in with your Garmin account, and download:
-   - The latest **Connect IQ SDK** (7.x or 8.x)
-   - Under the **Devices** tab → **Forerunner 965**
-3. Install **VS Code** and the official **Monkey C** extension by Garmin (`garmin.monkey-c`).
+2. Sign in with your Garmin account and download the latest **Connect IQ SDK** + **Forerunner 965** under the **Devices** tab.
+3. Install **VS Code** and Garmin's official **Monkey C** extension (`garmin.monkey-c`).
 
-### Step 2: Generate Your Free Developer Key (One-Time)
-In VS Code, open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`) and run:
-- **`Monkey C: Generate a Developer Key`** (save it anywhere safe, e.g., `~/.garmin/developer_key.der`).
+### Step 2: Generate Your Developer Key (One-Time)
+In VS Code, run Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`) → **`Monkey C: Generate a Developer Key`** (or let `./build.sh` generate one automatically).
 
 ### Step 3: Build & Install on Your Watch
 
-#### Option A — Direct USB Sideload (Fastest, 1 Minute)
-1. Open this `nomad965-watchface` folder in VS Code.
-2. Run Command Palette → **`Monkey C: Build for Device`** → pick **`Forerunner 965`** → choose **Release** (or run `./build.sh` in terminal). This creates `bin/Nomad965.prg`.
-3. Connect your Forerunner 965 to your computer with its Garmin USB cable:
-   - **Windows**: The watch appears in File Explorer under `Forerunner 965` → `Internal Storage` → `GARMIN` → `APPS`.
-   - **macOS**: Since Forerunner 965 uses MTP, open the free app **[OpenMTP](https://openmtp.ganeshrvel.com/)** (quit Garmin Express first if it's running) and browse to `GARMIN/APPS`.
-4. Copy `bin/Nomad965.prg` into **`GARMIN/APPS/`**.
-5. Safely eject/unplug your watch → hold **UP** → **Watch Face** → select **Nomad 965**!
-6. *First GPS fix tip*: Step outside or open any GPS activity (e.g. Hike) for 5 seconds once so the watch caches your exact GPS coordinates for Salah times & Qibla.
+#### Option A — Direct USB Sideload (Fastest — Full On-Watch Settings Included!)
+1. Open this folder in VS Code → **`Monkey C: Build for Device`** → **Forerunner 965** → **Release** (or run `./build.sh`) to generate `bin/Nomad965.prg`.
+2. Connect your Forerunner 965 via USB:
+   - **Windows**: Open `Forerunner 965 → Internal Storage → GARMIN → APPS`.
+   - **macOS**: Use [OpenMTP](https://openmtp.ganeshrvel.com/) (quit Garmin Express first) and open `GARMIN/APPS`.
+3. Copy `bin/Nomad965.prg` into **`GARMIN/APPS/`**, eject, and select **Nomad 965** under Watch Faces.
+4. Hold **UP → Watch Face → Customize** right on the watch to configure your Salah method, Home Timezone, Theme, and Auto-Morph!
+5. *First GPS fix tip*: Step outside and start any GPS activity for ~5 seconds once so your FR965 persists your exact coordinates for offline Salah & Solar Qibla.
 
-#### Option B — Private Beta on Connect IQ Store (Unlocks Phone App Settings!)
-USB sideloading uses the defaults in `resources/settings/properties.xml` (Emerald Mint, Kemenag RI, Shafi'i, Jakarta Home TZ). If you want to **change colors, Salah method, Home TZ, and edge bars wirelessly from the Garmin Connect IQ phone app**:
-1. In VS Code, run **`Monkey C: Export Project`** (or `./build.sh iq`) to create `bin/Nomad965.iq`.
-2. Go to [apps.garmin.com/developer/upload](https://apps.garmin.com/developer/upload), upload `Nomad965.iq`, and check **"Mark as Beta App"** (private to your Garmin account only — no public approval wait!).
-3. Open the **Garmin Connect IQ** app on your phone → **My Device** → **Beta Apps** → install **Nomad 965** and customize all settings anytime!
+#### Option B — Private Beta on Connect IQ Store (Wireless Install + Phone Settings)
+1. Run **`Monkey C: Export Project`** (or `./build.sh iq`) to build `bin/Nomad965.iq`.
+2. Upload `Nomad965.iq` at [apps.garmin.com/developer/upload](https://apps.garmin.com/developer/upload) with **"Mark as Beta App"** checked (private to your account, instant install).
+3. Install from the **Garmin Connect IQ** phone app under **My Device → Beta Apps**.
 
 ---
 
 ## Testing
 
-- **Offline Validation & Astronomical Regression Suite** (runs anywhere, also wired into GitHub Actions CI):
+- **Offline Static, Memory-Hygiene & Astronomical Regression Suite** (runs in GitHub Actions CI on every push):
   ```bash
-  python3 -m unittest discover -s tests -p "verify_*.py" -v
+  bash -n build.sh
+  python3 -W error -m unittest discover -s tests -p "verify_*.py" -v
   ```
-- **Garmin Connect IQ Unit Tests ("Run No Evil")** (in `source/tests/SalahCalculatorTest.mc`, automatically stripped from release builds):
+- **Garmin Connect IQ Unit Tests ("Run No Evil")** (in `source/tests/SalahCalculatorTest.mc`, automatically excluded from release builds):
   ```bash
   ./build.sh test
   ```
-

@@ -19,4 +19,6 @@
     <property id="EdgeNe" type="number">1</property>
     <property id="EdgeSw" type="number">2</property>
     <property id="EdgeSe" type="number">3</property>
+    <property id="AutoMorph" type="boolean">true</property>
+    <property id="SalahAlert" type="boolean">true</property>
 </properties>

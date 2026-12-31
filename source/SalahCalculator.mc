@@ -1,8 +1,9 @@
 import Toybox.Lang;
 import Toybox.Math;
 
-//! 100% offline astronomical Salah time & Qibla calculator.
-//! Supports Kemenag RI, MWL, Umm Al-Qura, Egyptian, and ISNA with Shafi'i / Hanafi Asr.
+//! 100% offline astronomical Salah, Solar Azimuth & Relative-Qibla calculator.
+//! Annotated (:background) so the Pre-Salah background temporal service can share it.
+(:background)
 class SalahSchedule {
     public var fajr as Double = 4.5d;
     public var shuruq as Double = 5.8d;
@@ -10,21 +11,29 @@ class SalahSchedule {
     public var asr as Double = 15.3d;
     public var maghrib as Double = 18.0d;
     public var isha as Double = 19.2d;
+
     public var qiblaDeg as Number = 295;
     public var qiblaDir as String = "WNW";
+    public var sunAzimuthDeg as Number = 240;
+    public var sunElevationDeg as Float = 30.0f;
+    //! Clockwise angle from Sun (12 o'clock) to Kaaba: point 12 o'clock at sun -> pointer aims at Makkah
+    public var relQiblaFromSunDeg as Number = 55;
 
     public var nextName as String = "ASR";
     public var nextShort as String = "ASR";
     public var nextTime as Double = 15.3d;
     public var nextIndex as Number = 2; // 0=Fajr, 1=Dhuhr, 2=Asr, 3=Maghrib, 4=Isha
+    public var minutesToNext as Number = 60;
     public var countdownStr as String = "--";
     public var intervalProgress as Float = 0.5f;
     public var isDaylight as Boolean = true;
     public var daylightPct as Float = 0.5f;
+    public var daylightLeftMin as Number = 0;
 }
 
+(:background)
 module SalahCalculator {
-    // Literal constants (avoids Monkey C non-literal const compiler errors)
+    // Literal constants (compatible across all Connect IQ Monkey C SDK versions)
     const D2R as Double = 0.017453292519943295d;
     const R2D as Double = 57.29577951308232d;
     const KAABA_LAT as Double = 21.4225d;
@@ -144,7 +153,16 @@ module SalahCalculator {
         return h.format("%02d") + ":" + m.format("%02d");
     }
 
-    //! Compute full daily Salah schedule and live countdown for given date, GPS, and method.
+    function formatDurationMin(mins as Number) as String {
+        var mClamped = (mins < 0) ? 0 : mins;
+        var h = mClamped / 60;
+        var m = mClamped % 60;
+        return (h > 0)
+            ? (h.format("%d") + "h " + m.format("%02d") + "m")
+            : (m.format("%d") + "m");
+    }
+
+    //! Compute full daily Salah schedule, solar azimuth, relative Qibla angle, and live countdown.
     //! method: 0=Kemenag RI, 1=MWL, 2=Umm Al-Qura, 3=Egyptian, 4=ISNA
     function compute(
         year as Number,
@@ -163,22 +181,18 @@ module SalahCalculator {
         var dhuhrMargin = 2.0d / 60.0d;
 
         if (method == 1) {
-            // MWL
             fajrAngle = 18.0d;
             ishaAngle = 17.0d;
             dhuhrMargin = 1.0d / 60.0d;
         } else if (method == 2) {
-            // Umm Al-Qura
             fajrAngle = 18.5d;
             ishaFixedMin = 90.0d;
             dhuhrMargin = 1.0d / 60.0d;
         } else if (method == 3) {
-            // Egyptian
             fajrAngle = 19.5d;
             ishaAngle = 17.5d;
             dhuhrMargin = 1.0d / 60.0d;
         } else if (method == 4) {
-            // ISNA
             fajrAngle = 15.0d;
             ishaAngle = 15.0d;
             dhuhrMargin = 1.0d / 60.0d;
@@ -204,7 +218,20 @@ module SalahCalculator {
         out.qiblaDeg = computeQiblaDeg(lat, lon);
         out.qiblaDir = compassLabel(out.qiblaDeg);
 
-        // Handle post-midnight Isha cleanly for high-latitude summer travel (e.g. London in June)
+        // Live Solar Azimuth & Elevation -> Solar-Relative Qibla Angle (zero magnetometer drift!)
+        var spNow = sunPosition(jdBase + nowHours / 24.0d);
+        var declNow = spNow[0];
+        var solarTime = fixHour(nowHours - offset + spNow[1]);
+        var hourAngle = (solarTime - 12.0d) * 15.0d;
+        out.sunElevationDeg = dAsin(
+            dSin(lat) * dSin(declNow) + dCos(lat) * dCos(declNow) * dCos(hourAngle)
+        ).toFloat();
+        var sunAzY = -dSin(hourAngle) * dCos(declNow);
+        var sunAzX = dSin(declNow) * dCos(lat) - dCos(declNow) * dSin(lat) * dCos(hourAngle);
+        out.sunAzimuthDeg = Math.round(fixAngle(dAtan2(sunAzY, sunAzX))).toNumber() % 360;
+        out.relQiblaFromSunDeg = (out.qiblaDeg - out.sunAzimuthDeg + 360) % 360;
+
+        // Post-midnight high-latitude Isha handling
         var ishaOrd = (out.isha < out.maghrib) ? (out.isha + 24.0d) : out.isha;
         var timesOrd = [out.fajr, out.dhuhr, out.asr, out.maghrib, ishaOrd] as Array<Double>;
         var timesDisp = [out.fajr, out.dhuhr, out.asr, out.maghrib, out.isha] as Array<Double>;
@@ -237,11 +264,8 @@ module SalahCalculator {
 
         var remMin = Math.round((nextH - nowHours) * 60.0d).toNumber();
         if (remMin < 1) { remMin = 1; }
-        var rh = remMin / 60;
-        var rm = remMin % 60;
-        out.countdownStr = (rh > 0)
-            ? (rh.format("%d") + "h " + rm.format("%02d") + "m")
-            : (rm.format("%d") + "m");
+        out.minutesToNext = remMin;
+        out.countdownStr = formatDurationMin(remMin);
 
         var span = nextH - prevH;
         if (span > 0.01d) {
@@ -251,13 +275,15 @@ module SalahCalculator {
             out.intervalProgress = p;
         }
 
-        // Daylight progress (Shuruq -> Maghrib)
+        // Daylight progress & daylight remaining before Maghrib (critical for hikes)
         if (nowHours >= out.shuruq && nowHours <= out.maghrib && (out.maghrib - out.shuruq) > 0.1d) {
             out.isDaylight = true;
             out.daylightPct = ((nowHours - out.shuruq) / (out.maghrib - out.shuruq)).toFloat();
+            out.daylightLeftMin = Math.round((out.maghrib - nowHours) * 60.0d).toNumber();
         } else {
             out.isDaylight = false;
             out.daylightPct = (nowHours < out.shuruq) ? 0.0f : 1.0f;
+            out.daylightLeftMin = 0;
         }
 
         return out;

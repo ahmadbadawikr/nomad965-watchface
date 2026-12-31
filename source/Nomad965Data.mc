@@ -14,7 +14,8 @@ import Toybox.Time.Gregorian;
 import Toybox.UserProfile;
 import Toybox.Weather;
 
-//! Snapshot of all live FR965 telemetry, GPS coordinates, weather, and Salah times.
+//! Snapshot of all live FR965 telemetry, GPS coordinates, weather forecasts,
+//! barometric storm analytics, Body Battery velocity, jet-lag phase, and Salah/Solar azimuth.
 class NomadSnapshot {
     // Clock & Date
     public var hour24 as Number = 12;
@@ -22,6 +23,7 @@ class NomadSnapshot {
     public var second as Number = 0;
     public var is24h as Boolean = true;
     public var tzOffsetSec as Number = 25200;
+    public var tzDeltaHours as Number = 0;
     public var dateStr as String = "WED 30 DEC";
     public var refLabel as String = "UTC";
     public var refTimeStr as String = "05:00";
@@ -38,7 +40,7 @@ class NomadSnapshot {
     public var locationName as String = "GPS";
     public var hasGpsFix as Boolean = false;
 
-    // Local Travel Conditions (Weather + Sensors)
+    // Local Travel Conditions (Weather + Hourly Forecast + Barometric Storm Predictor)
     public var tempC as Number? = null;
     public var hiTempC as Number? = null;
     public var loTempC as Number? = null;
@@ -46,20 +48,27 @@ class NomadSnapshot {
     public var humidity as Number? = null;
     public var windKph as Number? = null;
     public var weatherCond as Number? = null;
+    public var hourlyRain as Array<Number> = [] as Array<Number>;
     public var useMetric as Boolean = true;
     public var useCelsius as Boolean = true;
     public var altitudeM as Number? = null;
     public var baroHpa as Number? = null;
+    public var baroHistory as Array<Float> = [] as Array<Float>;
+    public var baroDelta3h as Float = 0.0f;
+    public var baroState as Number = NomadAnalytics.BARO_STEADY;
 
-    // Gym / Hike / Swim Fitness & Wellness
+    // Gym / Hike / Swim Fitness, Readiness & Jet-Lag
     public var heartRate as Number? = null;
     public var restingHr as Number? = null;
     public var hrHistory as Array<Number> = [] as Array<Number>;
     public var hrMin as Number = 50;
     public var hrMax as Number = 120;
     public var bodyBattery as Number? = null;
+    public var bbVelocityPerHr as Float = 0.0f;
     public var stress as Number? = null;
     public var recoveryHours as Number? = null;
+    public var readinessScore as Number = 70;
+    public var homeBioPhase as String = "PEAK";
     public var spo2 as Number? = null;
     public var respiration as Number? = null;
     public var steps as Number = 0;
@@ -70,8 +79,9 @@ class NomadSnapshot {
     public var floors as Number = 0;
     public var floorsGoal as Number = 15;
 
-    // Offline GPS Salah
+    // Offline GPS Salah, Solar Qibla & Contextual Auto-Morph
     public var salah as SalahSchedule = new SalahSchedule();
+    public var activeContext as Number = NomadAnalytics.CTX_NORMAL;
 }
 
 //! Gathers live FR965 telemetry safely with strict Monkey C null-guards and GPS persistence.
@@ -89,9 +99,7 @@ class NomadDataProvider {
             if (comp != null) {
                 return comp.value;
             }
-        } catch (ex) {
-            // Complication unavailable before sensor warm-up
-        }
+        } catch (ex) {}
         return null;
     }
 
@@ -123,7 +131,14 @@ class NomadDataProvider {
         return fallback;
     }
 
-    //! Resolves best available GPS coordinates (Weather -> Activity -> Position -> Storage -> Property fallback)
+    private function readBoolProperty(key as String, fallback as Boolean) as Boolean {
+        try {
+            var v = Properties.getValue(key);
+            if (v instanceof Boolean) { return v; }
+        } catch (ex) {}
+        return fallback;
+    }
+
     private function resolveLocation(snap as NomadSnapshot, wx as Weather.CurrentConditions?) as Void {
         var loc as Position.Location? = null;
 
@@ -197,17 +212,21 @@ class NomadDataProvider {
         var mon = (monRaw instanceof String) ? monRaw.toUpper() : "MON";
         snap.dateStr = dow + " " + greg.day.format("%d") + " " + mon;
 
-        // Home / UTC dual clock for travelers
+        // Home / UTC dual clock & Jet-Lag Circadian Phase
         var localTzH = clock.timeZoneOffset.toDouble() / 3600.0d;
         var homeTzH = readNumericProperty("HomeTzOffset", 7).toDouble();
         var homeLbl = readStringProperty("HomeLabel", "JKT").toUpper();
         var nowHours = clock.hour.toDouble() + clock.min.toDouble() / 60.0d;
+        var homeHours = nowHours - localTzH + homeTzH;
+        snap.tzDeltaHours = Math.round(localTzH - homeTzH).toNumber();
+        snap.homeBioPhase = NomadAnalytics.computeHomeBioPhase(homeHours);
+
         if (SalahCalculator.absD(localTzH - homeTzH) < 0.01d) {
             snap.refLabel = "UTC";
             snap.refTimeStr = SalahCalculator.formatTime(nowHours - localTzH, true);
         } else {
             snap.refLabel = homeLbl;
-            snap.refTimeStr = SalahCalculator.formatTime(nowHours - localTzH + homeTzH, true);
+            snap.refTimeStr = SalahCalculator.formatTime(homeHours, true);
         }
 
         // System stats
@@ -223,7 +242,7 @@ class NomadDataProvider {
         snap.phoneConnected = dev.phoneConnected;
         snap.notifications = dev.notificationCount;
 
-        // Weather & GPS
+        // Weather, Hourly Rain Forecast & GPS
         var wx = Weather.getCurrentConditions();
         resolveLocation(snap, wx);
         if (wx != null) {
@@ -258,7 +277,9 @@ class NomadDataProvider {
             snap.locationName = (tzInt >= 0) ? ("GPS UTC+" + tzInt.format("%d")) : ("GPS UTC" + tzInt.format("%d"));
         }
 
-        // Offline GPS Salah calculation
+        collectHourlyForecast(snap);
+
+        // Offline GPS Salah + Solar Azimuth + Relative Qibla
         var method = readNumericProperty("SalahMethod", 0);
         var asrFactor = readNumericProperty("AsrFactor", 1);
         var monthNum = (gregNum.month instanceof Number) ? (gregNum.month as Number) : 1;
@@ -303,7 +324,7 @@ class NomadDataProvider {
             }
         }
 
-        // Live Heart Rate, Altitude & Barometer
+        // Live HR, Altitude & Barometer
         var actInfo = Activity.getActivityInfo();
         if (actInfo != null) {
             var curHr = actInfo.currentHeartRate;
@@ -321,20 +342,13 @@ class NomadDataProvider {
         }
 
         collectHrHistory(snap);
+        collectBaroStormHistory(snap);
+        collectBodyBatteryVelocity(snap);
 
         // Native FR965 Complications + SensorHistory fallbacks
         var bbVal = readComplication(Complications.COMPLICATION_TYPE_BODY_BATTERY);
         if (bbVal instanceof Number) {
             snap.bodyBattery = bbVal;
-        } else if (Toybox has :SensorHistory && SensorHistory has :getBodyBatteryHistory) {
-            var bbIter = SensorHistory.getBodyBatteryHistory({ :period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST });
-            if (bbIter != null) {
-                var s = bbIter.next();
-                if (s != null) {
-                    var sd = s.data;
-                    if (sd != null) { snap.bodyBattery = sd.toNumber(); }
-                }
-            }
         }
 
         var strVal = readComplication(Complications.COMPLICATION_TYPE_STRESS);
@@ -380,7 +394,148 @@ class NomadDataProvider {
             }
         }
 
+        // Synthesize Gym/Swim/Hike Readiness & Contextual Auto-Morph mode
+        snap.readinessScore = NomadAnalytics.computeReadinessScore(snap.bodyBattery, snap.stress, snap.recoveryHours);
+        var autoMorph = readBoolProperty("AutoMorph", true);
+        snap.activeContext = NomadAnalytics.resolveContext(
+            autoMorph,
+            snap.baroState,
+            snap.salah.minutesToNext,
+            snap.heartRate,
+            snap.altitudeM
+        );
+
         return snap;
+    }
+
+    //! Collects next 12 hours of precipitation probability for the Salah + Rain Day-Timeline.
+    private function collectHourlyForecast(snap as NomadSnapshot) as Void {
+        var rain = [] as Array<Number>;
+        if (Weather has :getHourlyForecast) {
+            try {
+                var forecasts = Weather.getHourlyForecast();
+                if (forecasts != null) {
+                    var count = forecasts.size();
+                    if (count > 12) { count = 12; }
+                    for (var i = 0; i < count; i++) {
+                        var f = forecasts[i];
+                        var rp = f.precipitationChance;
+                        rain.add((rp != null) ? rp.toNumber() : 0);
+                    }
+                }
+            } catch (ex) {}
+        }
+        snap.hourlyRain = rain;
+    }
+
+    //! Reads 6h barometric pressure history and computes 3h pressure derivative (hPa/3h) for offline storm alerts.
+    private function collectBaroStormHistory(snap as NomadSnapshot) as Void {
+        var pts = [] as Array<Float>;
+        if (Toybox has :SensorHistory && SensorHistory has :getPressureHistory) {
+            try {
+                var iter = SensorHistory.getPressureHistory({
+                    :period => new Time.Duration(6 * 3600),
+                    :order => SensorHistory.ORDER_OLDEST_FIRST
+                });
+                if (iter != null) {
+                    var rawVal = [] as Array<Float>;
+                    var rawTs = [] as Array<Number>;
+                    var sample = iter.next();
+                    while (sample != null) {
+                        var sd = sample.data;
+                        var sw = sample.when;
+                        if (sd != null && sw != null) {
+                            var hpa = sd.toFloat() / 100.0f;
+                            if (hpa > 800.0f && hpa < 1100.0f) {
+                                rawVal.add(hpa);
+                                rawTs.add(sw.value());
+                            }
+                        }
+                        sample = iter.next();
+                    }
+
+                    var n = rawVal.size();
+                    if (n >= 2) {
+                        var newest = rawVal[n - 1];
+                        var newestTs = rawTs[n - 1];
+                        if (snap.baroHpa == null) {
+                            snap.baroHpa = Math.round(newest).toNumber();
+                        }
+
+                        // Find sample closest to 3 hours ago
+                        var targetTs = newestTs - (3 * 3600);
+                        var refIdx = 0;
+                        var bestDiff = 999999;
+                        for (var i = 0; i < n - 1; i++) {
+                            var diff = rawTs[i] - targetTs;
+                            if (diff < 0) { diff = -diff; }
+                            if (diff < bestDiff) {
+                                bestDiff = diff;
+                                refIdx = i;
+                            }
+                        }
+                        var dtHours = (newestTs - rawTs[refIdx]).toFloat() / 3600.0f;
+                        if (dtHours >= 0.5f) {
+                            snap.baroDelta3h = ((newest - rawVal[refIdx]) / dtHours) * 3.0f;
+                            snap.baroState = NomadAnalytics.classifyBaroDelta(snap.baroDelta3h);
+                        }
+
+                        // Downsample to 12 points for 6h sparkline
+                        var target = 12;
+                        if (n <= target) {
+                            pts = rawVal;
+                        } else {
+                            for (var j = 0; j < target; j++) {
+                                var idx = (j * (n - 1)) / (target - 1);
+                                pts.add(rawVal[idx]);
+                            }
+                        }
+                    }
+                }
+            } catch (ex) {}
+        }
+        snap.baroHistory = pts;
+    }
+
+    //! Computes Body Battery drain/charge velocity (points per hour) over the last 2 hours.
+    private function collectBodyBatteryVelocity(snap as NomadSnapshot) as Void {
+        if (Toybox has :SensorHistory && SensorHistory has :getBodyBatteryHistory) {
+            try {
+                var iter = SensorHistory.getBodyBatteryHistory({
+                    :period => new Time.Duration(2 * 3600),
+                    :order => SensorHistory.ORDER_OLDEST_FIRST
+                });
+                if (iter != null) {
+                    var firstVal as Float? = null;
+                    var firstTs as Number = 0;
+                    var lastVal as Float? = null;
+                    var lastTs as Number = 0;
+                    var sample = iter.next();
+                    while (sample != null) {
+                        var sd = sample.data;
+                        var sw = sample.when;
+                        if (sd != null && sw != null) {
+                            if (firstVal == null) {
+                                firstVal = sd.toFloat();
+                                firstTs = sw.value();
+                            }
+                            lastVal = sd.toFloat();
+                            lastTs = sw.value();
+                        }
+                        sample = iter.next();
+                    }
+                    if (lastVal != null) {
+                        if (snap.bodyBattery == null) {
+                            snap.bodyBattery = Math.round(lastVal).toNumber();
+                        }
+                        if (firstVal != null && lastTs > firstTs + 900) {
+                            var dtH = (lastTs - firstTs).toFloat() / 3600.0f;
+                            snap.bbVelocityPerHr = (lastVal - firstVal) / dtH;
+                        }
+                    }
+                }
+            } catch (ex) {}
+        }
     }
 
     private function collectHrHistory(snap as NomadSnapshot) as Void {

@@ -43,4 +43,6 @@
     <string id="MetricSpo2">Pulse Ox (SpO2)</string>
     <string id="MetricCalories">Daily Calories</string>
     <string id="MetricFloors">Floors Climbed</string>
+    <string id="SettingAutoMorphTitle">Contextual Auto-Morph HUD</string>
+    <string id="SettingSalahAlertTitle">Pre-Salah 10m Alert Banner</string>
 </strings>
