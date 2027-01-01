@@ -42,6 +42,7 @@ class NomadSnapshot {
 
     // Local Travel Conditions (Weather + Hourly Forecast + Barometric Storm Predictor)
     public var tempC as Number? = null;
+    public var feelsLikeC as Number? = null;
     public var hiTempC as Number? = null;
     public var loTempC as Number? = null;
     public var rainPct as Number? = null;
@@ -49,9 +50,11 @@ class NomadSnapshot {
     public var windKph as Number? = null;
     public var weatherCond as Number? = null;
     public var hourlyRain as Array<Number> = [] as Array<Number>;
+    public var dryWindowLabel as String = "HOURLY";
     public var useMetric as Boolean = true;
     public var useCelsius as Boolean = true;
     public var altitudeM as Number? = null;
+    public var elevGain3hM as Number = 0;
     public var baroHpa as Number? = null;
     public var baroHistory as Array<Float> = [] as Array<Float>;
     public var baroDelta3h as Float = 0.0f;
@@ -65,7 +68,10 @@ class NomadSnapshot {
     public var hrMax as Number = 120;
     public var bodyBattery as Number? = null;
     public var bbVelocityPerHr as Float = 0.0f;
+    public var bbRunwayLabel as String = "HOLD";
     public var stress as Number? = null;
+    public var stressAvg as Number? = null;
+    public var stressHistory as Array<Number> = [] as Array<Number>;
     public var recoveryHours as Number? = null;
     public var readinessScore as Number = 70;
     public var homeBioPhase as String = "PEAK";
@@ -344,6 +350,8 @@ class NomadDataProvider {
         collectHrHistory(snap);
         collectBaroStormHistory(snap);
         collectBodyBatteryVelocity(snap);
+        collectStressHistory(snap);
+        collectElevationGain(snap);
 
         // Native FR965 Complications + SensorHistory fallbacks
         var bbVal = readComplication(Complications.COMPLICATION_TYPE_BODY_BATTERY);
@@ -354,15 +362,6 @@ class NomadDataProvider {
         var strVal = readComplication(Complications.COMPLICATION_TYPE_STRESS);
         if (strVal instanceof Number) {
             snap.stress = strVal;
-        } else if (Toybox has :SensorHistory && SensorHistory has :getStressHistory) {
-            var stIter = SensorHistory.getStressHistory({ :period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST });
-            if (stIter != null) {
-                var s = stIter.next();
-                if (s != null) {
-                    var sd = s.data;
-                    if (sd != null) { snap.stress = sd.toNumber(); }
-                }
-            }
         }
 
         var recVal = readComplication(Complications.COMPLICATION_TYPE_RECOVERY_TIME);
@@ -394,7 +393,10 @@ class NomadDataProvider {
             }
         }
 
-        // Synthesize Gym/Swim/Hike Readiness & Contextual Auto-Morph mode
+        // Synthesize Feels-Like, Dry-Window, BB Runway, Gym/Swim/Hike Readiness & Auto-Morph
+        snap.feelsLikeC = NomadAnalytics.computeFeelsLikeC(snap.tempC, snap.humidity, snap.windKph);
+        snap.dryWindowLabel = NomadAnalytics.computeDryWindowLabel(snap.hourlyRain);
+        snap.bbRunwayLabel = NomadAnalytics.computeBbRunwayLabel(snap.bodyBattery, snap.bbVelocityPerHr);
         snap.readinessScore = NomadAnalytics.computeReadinessScore(snap.bodyBattery, snap.stress, snap.recoveryHours);
         var autoMorph = readBoolProperty("AutoMorph", true);
         snap.activeContext = NomadAnalytics.resolveContext(
@@ -586,6 +588,91 @@ class NomadDataProvider {
         if (pts.size() > 0) {
             snap.hrMin = minV;
             snap.hrMax = (maxV > minV + 5) ? maxV : (minV + 10);
+        }
+    }
+
+    //! Collects 4h Stress History (16 bars) plus average stress & fallback live stress value.
+    private function collectStressHistory(snap as NomadSnapshot) as Void {
+        var pts = [] as Array<Number>;
+        if (Toybox has :SensorHistory && SensorHistory has :getStressHistory) {
+            try {
+                var iter = SensorHistory.getStressHistory({
+                    :period => new Time.Duration(4 * 3600),
+                    :order => SensorHistory.ORDER_OLDEST_FIRST
+                });
+                if (iter != null) {
+                    var raw = [] as Array<Number>;
+                    var sum = 0;
+                    var sample = iter.next();
+                    while (sample != null) {
+                        var sd = sample.data;
+                        if (sd != null) {
+                            var v = sd.toNumber();
+                            if (v >= 0 && v <= 100) {
+                                raw.add(v);
+                                sum += v;
+                            }
+                        }
+                        sample = iter.next();
+                    }
+                    var n = raw.size();
+                    if (n > 0) {
+                        snap.stressAvg = Math.round(sum.toFloat() / n.toFloat()).toNumber();
+                        if (snap.stress == null) {
+                            snap.stress = raw[n - 1];
+                        }
+                        var target = 16;
+                        if (n <= target) {
+                            pts = raw;
+                        } else {
+                            for (var i = 0; i < target; i++) {
+                                var idx = (i * (n - 1)) / (target - 1);
+                                pts.add(raw[idx]);
+                            }
+                        }
+                    }
+                }
+            } catch (ex) {}
+        }
+        snap.stressHistory = pts;
+    }
+
+    //! Accumulates 3-hour barometric elevation gain (meters) using a 2m deadband to reject noise.
+    private function collectElevationGain(snap as NomadSnapshot) as Void {
+        if (Toybox has :SensorHistory && SensorHistory has :getElevationHistory) {
+            try {
+                var iter = SensorHistory.getElevationHistory({
+                    :period => new Time.Duration(3 * 3600),
+                    :order => SensorHistory.ORDER_OLDEST_FIRST
+                });
+                if (iter != null) {
+                    var lastAlt = null;
+                    var gain = 0.0f;
+                    var sample = iter.next();
+                    while (sample != null) {
+                        var sd = sample.data;
+                        if (sd != null) {
+                            var cur = sd.toFloat();
+                            if (lastAlt == null) {
+                                lastAlt = cur;
+                            } else {
+                                var delta = cur - lastAlt;
+                                if (delta >= 2.0f) {
+                                    gain += delta;
+                                    lastAlt = cur;
+                                } else if (delta <= -2.0f) {
+                                    lastAlt = cur;
+                                }
+                            }
+                        }
+                        sample = iter.next();
+                    }
+                    snap.elevGain3hM = Math.round(gain).toNumber();
+                    if (snap.altitudeM == null && lastAlt != null) {
+                        snap.altitudeM = Math.round(lastAlt).toNumber();
+                    }
+                }
+            } catch (ex) {}
         }
     }
 }

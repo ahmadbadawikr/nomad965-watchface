@@ -13,7 +13,7 @@ import Toybox.WatchUi;
 class Nomad965View extends WatchUi.WatchFace {
     private var _provider as NomadDataProvider;
     private var _isSleeping as Boolean = false;
-    private var _manualDeck as Number = 0; // 0=Timeline, 1=SunQibla, 2=Storm/Hike, 3=Readiness, 4=5 Salah
+    private var _manualDeck as Number = 0; // 0=Timeline, 1=SunQibla, 2=Storm/Hike, 3=Readiness, 4=5 Salah, 5=Stress/Env
     private var _manualOverrideUntil as Number = 0;
 
     // Theme & user settings
@@ -40,7 +40,7 @@ class Nomad965View extends WatchUi.WatchFace {
         _provider = new NomadDataProvider();
 
         var savedDeck = Storage.getValue("deckIdx");
-        if (savedDeck instanceof Number && savedDeck >= 0 && savedDeck <= 4) {
+        if (savedDeck instanceof Number && savedDeck >= 0 && savedDeck <= 5) {
             _manualDeck = savedDeck;
         }
         reloadSettings();
@@ -125,7 +125,7 @@ class Nomad965View extends WatchUi.WatchFace {
     }
 
     public function cycleDeck() as Void {
-        _manualDeck = (_manualDeck + 1) % 5;
+        _manualDeck = (_manualDeck + 1) % 6;
         // Temporarily pause Auto-Morph for 2 minutes so the user can inspect any lens freely
         _manualOverrideUntil = Time.now().value() + 120;
         Storage.setValue("deckIdx", _manualDeck);
@@ -453,20 +453,29 @@ class Nomad965View extends WatchUi.WatchFace {
         var ssStr = snap.second.format("%02d");
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(148, 143, _fontTime, hhStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(150, 138, _fontTime, hhStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         dc.setColor(_accentColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(148, 231, _fontTime, mmStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(150, 224, _fontTime, mmStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(204, 187, _fontSmall, ssStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(204, 181, _fontSmall, ssStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (!snap.is24h) {
-            dc.drawText(204, 165, _fontMicro, ampm, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(204, 159, _fontMicro, ampm, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         var leftMeta = snap.refLabel + " " + snap.refTimeStr + " · Q" + snap.salah.qiblaDeg.format("%d") + "°";
         dc.setColor(0xFBBF24, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(152, 284, _fontMicro, leftMeta, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(152, 271, _fontMicro, leftMeta, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        // Always-visible Recovery & Stress micro-analytics row
+        var st = snap.stress;
+        var rec = snap.recoveryHours;
+        var stStr = (st != null) ? ("STR " + st.format("%d")) : "STR --";
+        var recStr = (rec != null) ? ("REC " + rec.format("%d") + "h") : "REC --";
+        var stCol = (st != null) ? getStressColor(st) : 0x94A3B8;
+        dc.setColor(stCol, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(152, 290, _fontMicro, stStr + " · " + recStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawSalahBlock(dc as Dc, snap as NomadSnapshot) as Void {
@@ -531,7 +540,14 @@ class Nomad965View extends WatchUi.WatchFace {
             aStr = av.format("%d") + (snap.useMetric ? "m" : "ft");
         }
         dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(242, 190, _fontMicro, rStr + " · " + aStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(242, 190, _fontMicro, rStr + " " + aStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        var flC = snap.feelsLikeC;
+        if (flC != null) {
+            var flCol = (flC >= 33) ? 0xFB923C : ((flC <= 12) ? 0x38BDF8 : 0x94A3B8);
+            dc.setColor(flCol, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(378, 190, _fontMicro, "FL" + formatTemp(flC, snap.useCelsius), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
 
         // Daylight progress bar
         dc.setColor(0x1B2331, Graphics.COLOR_TRANSPARENT);
@@ -617,8 +633,8 @@ class Nomad965View extends WatchUi.WatchFace {
     }
 
     // =========================================================================
-    // 5 ADVANCED SMART DECK LENSES
-    // 0=12h Rain+Salah Timeline | 1=Solar Qibla Radar | 2=Storm & Hike | 3=Readiness/Jet-Lag | 4=All 5 Salah
+    // 6 ADVANCED SMART DECK LENSES + 6 O'CLOCK BIO FOOTER
+    // 0=12h Rain+Salah | 1=Solar Qibla | 2=Storm & Climb | 3=Readiness/Runway | 4=All 5 Salah | 5=4h Stress & Env
     // =========================================================================
     private function drawBottomDeck(dc as Dc, cx as Number, deck as Number, snap as NomadSnapshot) as Void {
         dc.setColor(0x1A2230, Graphics.COLOR_TRANSPARENT);
@@ -632,23 +648,50 @@ class Nomad965View extends WatchUi.WatchFace {
             drawStormHikeLens(dc, cx, snap);
         } else if (deck == 3) {
             drawReadinessJetLagLens(dc, cx, snap);
-        } else {
+        } else if (deck == 4) {
             drawFiveSalahLens(dc, snap);
+        } else {
+            drawStressClimbLens(dc, cx, snap);
         }
 
-        // 5 Pagination Dots (y = 396)
-        for (var d = 0; d < 5; d++) {
+        // 6 Pagination Dots (y = 392)
+        for (var d = 0; d < 6; d++) {
             var isCur = (d == deck);
+            var dotX = cx - 25 + d * 10;
             dc.setColor(isCur ? _accentColor : 0x2E3748, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(cx + (d - 2) * 11, 396, isCur ? 3 : 2);
+            dc.fillCircle(dotX, 392, isCur ? 3 : 2);
         }
+
+        // Always-visible 6 o'clock Bio & Energy Footer (y = 412, open window between SW & SE rims)
+        var calStr = (snap.calories >= 1000)
+            ? ((snap.calories.toFloat() / 1000.0f).format("%.1f") + "K CAL")
+            : (snap.calories.format("%d") + " CAL");
+        var rightBio = "";
+        var resp = snap.respiration;
+        var hum = snap.humidity;
+        if (resp != null) {
+            rightBio = resp.format("%d") + " BR";
+        } else if (hum != null) {
+            rightBio = "H" + hum.format("%d") + "%";
+        } else {
+            rightBio = "FLR " + snap.floors.format("%d");
+        }
+        dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, 412, _fontMicro, calStr + " · " + rightBio, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawTimelineLens(dc as Dc, snap as NomadSnapshot) as Void {
         dc.setColor(0x7C889E, Graphics.COLOR_TRANSPARENT);
         dc.drawText(100, 316, _fontMicro, "12H RAIN + SALAH", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(0x38BDF8, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(354, 316, _fontMicro, "HOURLY", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        var dwLbl = snap.dryWindowLabel;
+        var dwCol = 0x38BDF8;
+        if (dwLbl.find("CLEAR") != null || dwLbl.find("DRY") != null) {
+            dwCol = 0x22C55E;
+        } else if (dwLbl.find("RAIN") != null) {
+            dwCol = 0xF59E0B;
+        }
+        dc.setColor(dwCol, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(354, 316, _fontMicro, dwLbl, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var bx0 = 102;
         var bw = 250;
@@ -711,8 +754,9 @@ class Nomad965View extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(rCx, rCy, 2);
 
+        var sunEl = Math.round(s.sunElevationDeg).toNumber();
         dc.setColor(0xFBBF24, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(182, 321, _fontMicro, "SOLAR QIBLA", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(182, 321, _fontMicro, "SOLAR QIBLA · EL " + sunEl.format("%d") + "°", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(182, 345, _fontSmall, "KAABA " + s.qiblaDeg.format("%d") + "° " + s.qiblaDir, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(0x38BDF8, Graphics.COLOR_TRANSPARENT);
@@ -760,8 +804,10 @@ class Nomad965View extends WatchUi.WatchFace {
         var dlStr = (snap.salah.daylightLeftMin > 0)
             ? SalahCalculator.formatDurationMin(snap.salah.daylightLeftMin)
             : "NIGHT";
+        var climbV = snap.useMetric ? snap.elevGain3hM : Math.round(snap.elevGain3hM.toFloat() * 3.28084f).toNumber();
+        var climbU = snap.useMetric ? "m" : "ft";
         dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 374, _fontMicro, "SUN " + dlStr + " · FLR " + snap.floors.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, 374, _fontMicro, "SUN " + dlStr + " · +" + climbV.format("%d") + climbU, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawReadinessJetLagLens(dc as Dc, cx as Number, snap as NomadSnapshot) as Void {
@@ -785,15 +831,13 @@ class Nomad965View extends WatchUi.WatchFace {
             }
         }
 
-        var st = snap.stress;
         var rec = snap.recoveryHours;
-        var stStr = (st != null) ? ("STR " + st.format("%d")) : "STR --";
         var recStr = (rec != null) ? ("REC " + rec.format("%d") + "h") : "REC --";
         var tzStr = (snap.tzDeltaHours == 0)
             ? "SYNC"
             : (((snap.tzDeltaHours > 0) ? "+" : "") + snap.tzDeltaHours.format("%d") + "H");
         dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 374, _fontMicro, stStr + " · " + recStr + " · " + tzStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, 374, _fontMicro, snap.bbRunwayLabel + " · " + recStr + " · " + tzStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawFiveSalahLens(dc as Dc, snap as NomadSnapshot) as Void {
@@ -818,6 +862,48 @@ class Nomad965View extends WatchUi.WatchFace {
         var mgbStr = SalahCalculator.formatTime(s.maghrib, snap.is24h);
         dc.setColor(0x8A94A6, Graphics.COLOR_TRANSPARENT);
         dc.drawText(227, 375, _fontMicro, "SRQ " + srqStr + " · MGB " + mgbStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    private function drawStressClimbLens(dc as Dc, cx as Number, snap as NomadSnapshot) as Void {
+        var avg = snap.stressAvg;
+        var avgStr = (avg != null) ? ("AVG " + avg.format("%d")) : "AVG --";
+        var avgCol = (avg != null) ? getStressColor(avg) : 0x38BDF8;
+
+        dc.setColor(0x7C889E, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(100, 316, _fontMicro, "4H STRESS + ENV", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(avgCol, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(354, 316, _fontMicro, avgStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        var pts = snap.stressHistory;
+        var n = pts.size();
+        var bx0 = 102;
+        var bw = 248;
+        var baseY = 358;
+        var maxH = 26;
+        if (n >= 2) {
+            var slotW = bw / n;
+            var barW = (slotW > 4) ? (slotW - 3) : 2;
+            for (var i = 0; i < n; i++) {
+                var sv = pts[i];
+                var bh = (sv * maxH) / 100;
+                if (bh < 3) { bh = 3; }
+                dc.setColor(getStressColor(sv), Graphics.COLOR_TRANSPARENT);
+                dc.fillRoundedRectangle(bx0 + i * slotW, baseY - bh, barW, bh, 2);
+            }
+        } else {
+            dc.setPenWidth(1);
+            dc.setColor(0x1E2736, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(bx0, 345, bx0 + bw, 345);
+        }
+
+        var hum = snap.humidity;
+        var wk = snap.windKph;
+        var hStr = (hum != null) ? ("H" + hum.format("%d") + "%") : "H--";
+        var wStr = (wk != null) ? ("W" + wk.format("%d") + "k") : "W--";
+        var climbV = snap.useMetric ? snap.elevGain3hM : Math.round(snap.elevGain3hM.toFloat() * 3.28084f).toNumber();
+        var climbU = snap.useMetric ? "m" : "ft";
+        dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, 374, _fontMicro, hStr + " · " + wStr + " · +" + climbV.format("%d") + climbU, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function getHrColor(hr as Number) as Number {

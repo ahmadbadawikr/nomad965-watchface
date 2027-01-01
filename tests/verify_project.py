@@ -330,9 +330,17 @@ class TestMonkeyCStaticBestPractices(unittest.TestCase):
         for sym in (
             "onEnterSleep()", "onExitSleep()", "drawAod(", "Graphics.COLOR_BLACK",
             "drawTimelineLens(", "drawSolarQiblaLens(", "drawStormHikeLens(",
-            "drawReadinessJetLagLens(", "drawFiveSalahLens(",
+            "drawReadinessJetLagLens(", "drawFiveSalahLens(", "drawStressClimbLens(",
         ):
             self.assertIn(sym, view_code)
+
+        analytics_code = _read_text(os.path.join(ROOT, "source/Nomad965Analytics.mc"))
+        for sym in ("computeFeelsLikeC(", "computeDryWindowLabel(", "computeBbRunwayLabel("):
+            self.assertIn(sym, analytics_code)
+
+        data_code = _read_text(os.path.join(ROOT, "source/Nomad965Data.mc"))
+        for sym in ("collectStressHistory(", "collectElevationGain("):
+            self.assertIn(sym, data_code)
 
     def test_run_no_evil_tests_annotated(self):
         test_code = _read_text(os.path.join(ROOT, "source/tests/SalahCalculatorTest.mc"))
