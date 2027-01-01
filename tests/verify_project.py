@@ -248,6 +248,21 @@ class TestConnectIQProjectIntegrity(unittest.TestCase):
         w, h = struct.unpack(">II", header[16:24])
         self.assertEqual((w, h), (60, 60))
 
+    def test_all_twelve_themes_synced(self):
+        settings_tree = ET.parse(os.path.join(ROOT, "resources/settings/settings.xml"))
+        theme_setting = settings_tree.find("setting[@propertyKey='@Properties.ThemeId']")
+        self.assertIsNotNone(theme_setting)
+        entries = theme_setting.findall("settingConfig/listEntry")
+        self.assertEqual([int(e.attrib["value"]) for e in entries], list(range(12)))
+
+        view_code = _read_text(os.path.join(ROOT, "source/Nomad965View.mc"))
+        for tid in range(1, 12):
+            self.assertIn(f"themeId == {tid}", view_code)
+
+        menu_code = _read_text(os.path.join(ROOT, "source/Nomad965SettingsMenu.mc"))
+        for name in ("Crimson Tactical", "Ultraviolet Pulse", "Ocean Cobalt", "Sakura Rose", "Forest Olive", "Sunset Coral"):
+            self.assertIn(name, menu_code)
+
 
 class TestMonkeyCStaticBestPractices(unittest.TestCase):
     def _all_mc_files(self):

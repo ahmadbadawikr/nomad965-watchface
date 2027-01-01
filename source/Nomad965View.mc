@@ -109,7 +109,38 @@ class Nomad965View extends WatchUi.WatchFace {
             _accentColor = 0xE2E8F0;
             _secondaryColor = 0x60A5FA;
             _dimAccentColor = 0x475569;
+        } else if (themeId == 6) {
+            // Crimson Tactical
+            _accentColor = 0xFF3B5C;
+            _secondaryColor = 0xFF9F43;
+            _dimAccentColor = 0x6B1222;
+        } else if (themeId == 7) {
+            // Ultraviolet Pulse
+            _accentColor = 0xC084FC;
+            _secondaryColor = 0x22D3EE;
+            _dimAccentColor = 0x581C87;
+        } else if (themeId == 8) {
+            // Ocean Cobalt
+            _accentColor = 0x3B82F6;
+            _secondaryColor = 0x2DD4BF;
+            _dimAccentColor = 0x1E3A8A;
+        } else if (themeId == 9) {
+            // Sakura Rose
+            _accentColor = 0xF472B6;
+            _secondaryColor = 0xA78BFA;
+            _dimAccentColor = 0x831843;
+        } else if (themeId == 10) {
+            // Forest Olive
+            _accentColor = 0x84CC16;
+            _secondaryColor = 0xFACC15;
+            _dimAccentColor = 0x365314;
+        } else if (themeId == 11) {
+            // Sunset Coral
+            _accentColor = 0xFB7185;
+            _secondaryColor = 0xFBBF24;
+            _dimAccentColor = 0x7F1D3A;
         } else {
+            // Emerald Mint (default)
             _accentColor = 0x00E676;
             _secondaryColor = 0x38BDF8;
             _dimAccentColor = 0x0B5E35;

@@ -11,8 +11,16 @@ class Nomad965SettingsMenu extends WatchUi.Menu2 {
         rebuildItems();
     }
 
+    public static function getThemeNames() as Array<String> {
+        return [
+            "Emerald Mint", "Amp Yellow", "Electric Cyan", "Desert Gold",
+            "Trail Orange", "Stealth Ice", "Crimson Tactical", "Ultraviolet Pulse",
+            "Ocean Cobalt", "Sakura Rose", "Forest Olive", "Sunset Coral"
+        ] as Array<String>;
+    }
+
     public function rebuildItems() as Void {
-        var themeNames = ["Emerald Mint", "Amp Yellow", "Electric Cyan", "Desert Gold", "Trail Orange", "Stealth Ice"] as Array<String>;
+        var themeNames = getThemeNames();
         var methodNames = ["Kemenag RI", "MWL", "Umm Al-Qura", "Egyptian", "ISNA"] as Array<String>;
 
         var themeId = readNum("ThemeId", 0);
@@ -62,7 +70,7 @@ class Nomad965SettingsDelegate extends WatchUi.Menu2InputDelegate {
 
     public function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
-        var themeNames = ["Emerald Mint", "Amp Yellow", "Electric Cyan", "Desert Gold", "Trail Orange", "Stealth Ice"] as Array<String>;
+        var themeNames = Nomad965SettingsMenu.getThemeNames();
         var methodNames = ["Kemenag RI", "MWL", "Umm Al-Qura", "Egyptian", "ISNA"] as Array<String>;
 
         if (id == :theme) {

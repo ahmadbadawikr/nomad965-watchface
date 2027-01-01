@@ -8,6 +8,12 @@
     <string id="ThemeGold">Desert Gold</string>
     <string id="ThemeOrange">Trail Orange</string>
     <string id="ThemeIce">Stealth Ice</string>
+    <string id="ThemeCrimson">Crimson Tactical</string>
+    <string id="ThemeUltraviolet">Ultraviolet Pulse</string>
+    <string id="ThemeCobalt">Ocean Cobalt</string>
+    <string id="ThemeSakura">Sakura Rose</string>
+    <string id="ThemeOlive">Forest Olive</string>
+    <string id="ThemeCoral">Sunset Coral</string>
 
     <string id="SettingBarStyleTitle">Edge Bar Style</string>
     <string id="BarSegmented">Segmented (10 Blocks)</string>

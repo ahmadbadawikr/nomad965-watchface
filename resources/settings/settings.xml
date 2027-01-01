@@ -7,6 +7,12 @@
             <listEntry value="3">@Strings.ThemeGold</listEntry>
             <listEntry value="4">@Strings.ThemeOrange</listEntry>
             <listEntry value="5">@Strings.ThemeIce</listEntry>
+            <listEntry value="6">@Strings.ThemeCrimson</listEntry>
+            <listEntry value="7">@Strings.ThemeUltraviolet</listEntry>
+            <listEntry value="8">@Strings.ThemeCobalt</listEntry>
+            <listEntry value="9">@Strings.ThemeSakura</listEntry>
+            <listEntry value="10">@Strings.ThemeOlive</listEntry>
+            <listEntry value="11">@Strings.ThemeCoral</listEntry>
         </settingConfig>
     </setting>
 
