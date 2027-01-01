@@ -274,6 +274,31 @@ class TestMonkeyCStaticBestPractices(unittest.TestCase):
                     "Background.requestApplicationWake() is ignored on watch faces per Garmin API docs",
                 )
 
+    def test_no_sdk9_local_var_type_annotations(self):
+        # Connect IQ SDK 9.x forbids explicit `var x as Type` on local variables inside functions.
+        local_typed_var = re.compile(r"^\s*var\s+[A-Za-z_][A-Za-z0-9_]*\s+as\s+")
+        for path in self._all_mc_files():
+            rel = os.path.relpath(path, ROOT)
+            in_fn = False
+            fn_depth = 0
+            for lineno, raw_line in enumerate(_read_text(path).splitlines(), start=1):
+                line = re.sub(r"//.*", "", raw_line)
+                line = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
+                if not in_fn and re.search(r"\bfunction\s+[A-Za-z_][A-Za-z0-9_]*\s*\(", line):
+                    in_fn = True
+                    fn_depth = 0
+                if in_fn:
+                    if fn_depth >= 1:
+                        with self.subTest(file=rel, line=lineno):
+                            self.assertIsNone(
+                                local_typed_var.match(line),
+                                f"SDK 9.x rejects local variable type annotation at {rel}:{lineno}: {raw_line.strip()}",
+                            )
+                    fn_depth += line.count("{") - line.count("}")
+                    if fn_depth <= 0 and "{" in line or (fn_depth <= 0 and "}" in line):
+                        if fn_depth <= 0:
+                            in_fn = False
+
     def test_background_service_memory_hygiene(self):
         bg_code = _read_text(os.path.join(ROOT, "source/Nomad965Background.mc"))
         self.assertIn("(:background)", bg_code)
