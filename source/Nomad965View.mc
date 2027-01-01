@@ -36,6 +36,7 @@ class Nomad965View extends WatchUi.WatchFace {
     private var _fontMed as Graphics.FontType = Graphics.FONT_MEDIUM;
     private var _fontSmall as Graphics.FontType = Graphics.FONT_SMALL;
     private var _fontMicro as Graphics.FontType = Graphics.FONT_XTINY;
+    private var _fontWing as Graphics.FontType = Graphics.FONT_XTINY;
 
     public function initialize() {
         WatchFace.initialize();
@@ -54,7 +55,7 @@ class Nomad965View extends WatchUi.WatchFace {
             var boldFaces = ["RobotoCondensedBold", "BionicBold", "RobotoRegular"] as Array<String>;
             var regFaces = ["RobotoCondensedRegular", "RobotoRegular", "BionicRegular"] as Array<String>;
 
-            var fTime = Graphics.getVectorFont({ :face => boldFaces, :size => 114 });
+            var fTime = Graphics.getVectorFont({ :face => boldFaces, :size => 118 });
             if (fTime != null) { _fontTime = fTime; }
 
             var fAod = Graphics.getVectorFont({ :face => regFaces, :size => 148 });
@@ -63,16 +64,19 @@ class Nomad965View extends WatchUi.WatchFace {
             var fAodSub = Graphics.getVectorFont({ :face => regFaces, :size => 24 });
             if (fAodSub != null) { _fontAodFooter = fAodSub; }
 
-            _fontRim = Graphics.getVectorFont({ :face => boldFaces, :size => 21 });
+            _fontRim = Graphics.getVectorFont({ :face => boldFaces, :size => 24 });
 
-            var fMed = Graphics.getVectorFont({ :face => boldFaces, :size => 31 });
+            var fMed = Graphics.getVectorFont({ :face => boldFaces, :size => 34 });
             if (fMed != null) { _fontMed = fMed; }
 
-            var fSmall = Graphics.getVectorFont({ :face => boldFaces, :size => 24 });
+            var fSmall = Graphics.getVectorFont({ :face => boldFaces, :size => 26 });
             if (fSmall != null) { _fontSmall = fSmall; }
 
-            var fMicro = Graphics.getVectorFont({ :face => boldFaces, :size => 19 });
+            var fMicro = Graphics.getVectorFont({ :face => boldFaces, :size => 21 });
             if (fMicro != null) { _fontMicro = fMicro; }
+
+            var fWing = Graphics.getVectorFont({ :face => boldFaces, :size => 19 });
+            if (fWing != null) { _fontWing = fWing; }
         }
     }
 
@@ -301,10 +305,10 @@ class Nomad965View extends WatchUi.WatchFace {
     private function drawCompassTicks(dc as Dc, cx as Number, cy as Number) as Void {
         setFg(dc, 0x273040);
         dc.setPenWidth(2);
-        dc.drawLine(cx, cy - 220, cx, cy - 211);
-        dc.drawLine(cx + 211, cy, cx + 220, cy);
-        dc.drawLine(cx, cy + 211, cx, cy + 220);
-        dc.drawLine(cx - 220, cy, cx - 211, cy);
+        dc.drawLine(cx, cy - 221, cx, cy - 213);
+        dc.drawLine(cx + 213, cy, cx + 221, cy);
+        dc.drawLine(cx, cy + 213, cx, cy + 221);
+        dc.drawLine(cx - 221, cy, cx - 213, cy);
     }
 
     private function drawQuadrant(dc as Dc, cx as Number, cy as Number, quad as Number, metricId as Number, snap as NomadSnapshot) as Void {
@@ -395,12 +399,12 @@ class Nomad965View extends WatchUi.WatchFace {
             textDir = Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE;
         }
 
-        drawEdgeBar(dc, cx, cy, 215, startDeg, endDeg, arcDir, 8, pct, col);
+        drawEdgeBar(dc, cx, cy, 217, startDeg, endDeg, arcDir, 7, pct, col);
 
         setFg(dc, col);
         var fontRim = _fontRim;
         if (fontRim != null && dc has :drawRadialText) {
-            dc.drawRadialText(cx, cy, fontRim, label, Graphics.TEXT_JUSTIFY_CENTER, textAngle, 195, textDir);
+            dc.drawRadialText(cx, cy, fontRim, label, Graphics.TEXT_JUSTIFY_CENTER, textAngle, 197, textDir);
         }
     }
 
@@ -528,18 +532,18 @@ class Nomad965View extends WatchUi.WatchFace {
         var ssStr = snap.second.format("%02d");
 
         setFg(dc, 0xFFFFFF);
-        dc.drawText(150, 138, _fontTime, hhStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(150, 137, _fontTime, hhStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         setFg(dc, _accentColor);
         dc.drawText(150, 224, _fontTime, mmStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         setFg(dc, 0x94A3B8);
-        dc.drawText(204, 181, _fontSmall, ssStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(203, 180, _fontSmall, ssStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (!snap.is24h) {
-            dc.drawText(204, 159, _fontMicro, ampm, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(203, 158, _fontWing, ampm, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
-        var leftMeta = snap.refLabel + " " + snap.refTimeStr + " · Q" + snap.salah.qiblaDeg.format("%d") + "°";
+        var leftMeta = snap.refLabel + " " + snap.refTimeStr + "·Q" + snap.salah.qiblaDeg.format("%d") + "°";
         setFg(dc, 0xFBBF24);
         dc.drawText(152, 271, _fontMicro, leftMeta, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
@@ -550,7 +554,7 @@ class Nomad965View extends WatchUi.WatchFace {
         var recStr = (rec != null) ? ("REC " + rec.format("%d") + "h") : "REC --";
         var stCol = (st != null) ? getStressColor(st) : 0x94A3B8;
         setFg(dc, stCol);
-        dc.drawText(152, 290, _fontMicro, stStr + " · " + recStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(152, 290, _fontMicro, stStr + "·" + recStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawSalahBlock(dc as Dc, snap as NomadSnapshot) as Void {
@@ -567,14 +571,11 @@ class Nomad965View extends WatchUi.WatchFace {
         setFg(dc, 0x000000);
         dc.fillCircle(247, 109, 3);
 
-        var salahDisp = s.nextName;
-        if (salahDisp.equals("MAGHRIB")) { salahDisp = "MGB"; }
-
         setFg(dc, 0xFBBF24);
-        dc.drawText(253, 111, _fontSmall, salahDisp, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(253, 111, _fontSmall, s.nextShort, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         setFg(dc, 0xFFFFFF);
-        dc.drawText(354, 111, _fontSmall, SalahCalculator.formatTime(s.nextTime, snap.is24h), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(355, 111, _fontSmall, SalahCalculator.formatTime(s.nextTime, snap.is24h), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         setFg(dc, preSalah ? 0xFDE68A : 0x94A3B8);
         dc.drawText(242, 132, _fontMicro, "IN " + s.countdownStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -612,7 +613,11 @@ class Nomad965View extends WatchUi.WatchFace {
         var aStr = "--m";
         if (altM != null) {
             var av = snap.useMetric ? altM : Math.round(altM.toFloat() * 3.28084f).toNumber();
-            aStr = av.format("%d") + (snap.useMetric ? "m" : "ft");
+            if (av >= 1000) {
+                aStr = (av.toFloat() / 1000.0f).format("%.1f") + "k";
+            } else {
+                aStr = av.format("%d") + (snap.useMetric ? "m" : "ft");
+            }
         }
         setFg(dc, 0x94A3B8);
         dc.drawText(242, 190, _fontMicro, rStr + " " + aStr, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -701,10 +706,10 @@ class Nomad965View extends WatchUi.WatchFace {
         var o2Str = (ox != null) ? ("O2 " + ox.format("%d") + "%") : "O2 --";
 
         setFg(dc, rCol);
-        dc.fillCircle(245, 284, 3);
-        dc.drawText(252, 284, _fontMicro, rTxt, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.fillCircle(244, 284, 3);
+        dc.drawText(250, 284, _fontMicro, rTxt, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         setFg(dc, 0x2DD4BF);
-        dc.drawText(372, 284, _fontMicro, o2Str, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(374, 284, _fontMicro, o2Str, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // =========================================================================
@@ -716,7 +721,7 @@ class Nomad965View extends WatchUi.WatchFace {
         var vCol = (vel >= 0.3f) ? 0x22C55E : ((vel <= -3.0f) ? 0xF97316 : 0x38BDF8);
 
         setFg(dc, 0x7C889E);
-        dc.drawText(wx, 182, _fontMicro, "BB/H", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(wx, 182, _fontWing, "BB/H", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Center-zero vertical velocity gauge (y = 194..242, mid = 218)
         setFg(dc, 0x161C26);
@@ -740,7 +745,7 @@ class Nomad965View extends WatchUi.WatchFace {
 
         var vSign = (vel >= 0.0f) ? "+" : "";
         setFg(dc, vCol);
-        dc.drawText(wx, 255, _fontMicro, vSign + vel.format("%.1f"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(wx, 255, _fontWing, vSign + vel.format("%.1f"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Compact BB Runway readout
         var runShort = "HLD";
@@ -764,7 +769,7 @@ class Nomad965View extends WatchUi.WatchFace {
             }
         }
         setFg(dc, 0x94A3B8);
-        dc.drawText(wx, 273, _fontMicro, runShort, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(wx, 273, _fontWing, runShort, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawRightWing(dc as Dc, snap as NomadSnapshot) as Void {
@@ -773,7 +778,7 @@ class Nomad965View extends WatchUi.WatchFace {
         var uvCol = NomadAnalytics.uvIndexColor(uv);
 
         setFg(dc, uvCol);
-        dc.drawText(wx, 182, _fontMicro, "UV" + uv.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(wx, 182, _fontWing, "UV" + uv.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // Vertical Solar UV Intensity bar (y = 194..242, fills bottom-up 0..11)
         setFg(dc, 0x161C26);
@@ -791,7 +796,7 @@ class Nomad965View extends WatchUi.WatchFace {
         var hum = snap.humidity;
         var hStr = (hum != null) ? ("H" + hum.format("%d") + "%") : "H--";
         setFg(dc, 0x38BDF8);
-        dc.drawText(wx, 255, _fontMicro, hStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(wx, 255, _fontWing, hStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var wk = snap.windKph;
         var wStr = "W--";
@@ -800,7 +805,7 @@ class Nomad965View extends WatchUi.WatchFace {
             wStr = "W" + wv.format("%d") + (snap.useMetric ? "k" : "m");
         }
         setFg(dc, 0x94A3B8);
-        dc.drawText(wx, 273, _fontMicro, wStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(wx, 273, _fontWing, wStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // =========================================================================
@@ -848,7 +853,7 @@ class Nomad965View extends WatchUi.WatchFace {
             rightBio = "FLR " + snap.floors.format("%d");
         }
         setFg(dc, 0x94A3B8);
-        dc.drawText(cx, 412, _fontMicro, calStr + " · " + rightBio, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, 412, _fontMicro, calStr + "·" + rightBio, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function drawTimelineLens(dc as Dc, snap as NomadSnapshot) as Void {
