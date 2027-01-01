@@ -30,7 +30,8 @@ class Nomad965View extends WatchUi.WatchFace {
 
     // Scalable VectorFonts (FR965 API 5.x) with safe fallbacks
     private var _fontTime as Graphics.FontType = Graphics.FONT_NUMBER_THAI_HOT;
-    private var _fontAodTime as Graphics.FontType = Graphics.FONT_NUMBER_HOT;
+    private var _fontAodTime as Graphics.FontType = Graphics.FONT_NUMBER_THAI_HOT;
+    private var _fontAodFooter as Graphics.FontType = Graphics.FONT_SMALL;
     private var _fontRim as Graphics.VectorFont? = null;
     private var _fontMed as Graphics.FontType = Graphics.FONT_MEDIUM;
     private var _fontSmall as Graphics.FontType = Graphics.FONT_SMALL;
@@ -56,8 +57,11 @@ class Nomad965View extends WatchUi.WatchFace {
             var fTime = Graphics.getVectorFont({ :face => boldFaces, :size => 114 });
             if (fTime != null) { _fontTime = fTime; }
 
-            var fAod = Graphics.getVectorFont({ :face => regFaces, :size => 112 });
+            var fAod = Graphics.getVectorFont({ :face => regFaces, :size => 148 });
             if (fAod != null) { _fontAodTime = fAod; }
+
+            var fAodSub = Graphics.getVectorFont({ :face => regFaces, :size => 24 });
+            if (fAodSub != null) { _fontAodFooter = fAodSub; }
 
             _fontRim = Graphics.getVectorFont({ :face => boldFaces, :size => 21 });
 
@@ -234,7 +238,7 @@ class Nomad965View extends WatchUi.WatchFace {
         var cx = dc.getWidth() / 2;
 
         var step = snap.minute % 12;
-        var rad = (10 + (step % 3) * 4).toDouble();
+        var rad = (8 + (step % 3) * 4).toDouble();
         var ang = (step * 47).toDouble() * Math.PI / 180.0d;
         var ox = Math.round(Math.cos(ang) * rad).toNumber();
         var oy = Math.round(Math.sin(ang) * rad).toNumber();
@@ -247,16 +251,16 @@ class Nomad965View extends WatchUi.WatchFace {
         var hhStr = snap.is24h ? hDisp.format("%02d") : hDisp.format("%d");
         var mmStr = snap.minute.format("%02d");
 
-        setFg(dc, 0x64748B);
-        dc.drawText(cx + ox, 148 + oy, _fontAodTime, hhStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        setFg(dc, 0x7C8A9E);
+        dc.drawText(cx + ox, 136 + oy, _fontAodTime, hhStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         setFg(dc, _dimAccentColor);
-        dc.drawText(cx + ox, 256 + oy, _fontAodTime, mmStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx + ox, 260 + oy, _fontAodTime, mmStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var footer = snap.salah.nextShort + " " + SalahCalculator.formatTime(snap.salah.nextTime, snap.is24h)
             + " · " + snap.batteryPct.format("%d") + "%";
-        setFg(dc, 0x52525B);
-        dc.drawText(cx + ox, 344 + oy, _fontMicro, footer, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        setFg(dc, 0x6B7280);
+        dc.drawText(cx + ox, 362 + oy, _fontAodFooter, footer, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // =========================================================================
