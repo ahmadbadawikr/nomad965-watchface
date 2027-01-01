@@ -180,7 +180,8 @@ module NomadAnalytics {
     }
 
     //! Offline Solar UV Index estimate (0..11) from solar elevation angle & rain/cloud cover.
-    function computeEstimatedUvIndex(sunElevDeg as Double, rainPct as Number?) as Number {
+    function computeEstimatedUvIndex(sunElevDegF as Float, rainPct as Number?) as Number {
+        var sunElevDeg = sunElevDegF.toDouble();
         if (sunElevDeg <= 2.0d) { return 0; }
         var sinEl = Math.sin(sunElevDeg * 0.017453292519943295d);
         if (sinEl <= 0.0d) { return 0; }
