@@ -248,19 +248,23 @@ class TestConnectIQProjectIntegrity(unittest.TestCase):
         w, h = struct.unpack(">II", header[16:24])
         self.assertEqual((w, h), (60, 60))
 
-    def test_all_twelve_themes_synced(self):
+    def test_all_fourteen_themes_synced(self):
         settings_tree = ET.parse(os.path.join(ROOT, "resources/settings/settings.xml"))
         theme_setting = settings_tree.find("setting[@propertyKey='@Properties.ThemeId']")
         self.assertIsNotNone(theme_setting)
         entries = theme_setting.findall("settingConfig/listEntry")
-        self.assertEqual([int(e.attrib["value"]) for e in entries], list(range(12)))
+        self.assertEqual([int(e.attrib["value"]) for e in entries], list(range(14)))
 
         view_code = _read_text(os.path.join(ROOT, "source/Nomad965View.mc"))
-        for tid in range(1, 12):
+        for tid in range(1, 14):
             self.assertIn(f"themeId == {tid}", view_code)
+        self.assertIn("private function setFg(", view_code)
 
         menu_code = _read_text(os.path.join(ROOT, "source/Nomad965SettingsMenu.mc"))
-        for name in ("Crimson Tactical", "Ultraviolet Pulse", "Ocean Cobalt", "Sakura Rose", "Forest Olive", "Sunset Coral"):
+        for name in (
+            "Crimson Tactical", "Ultraviolet Pulse", "Ocean Cobalt", "Sakura Rose",
+            "Forest Olive", "Sunset Coral", "Pure Monochrome", "Night Red Mono",
+        ):
             self.assertIn(name, menu_code)
 
 

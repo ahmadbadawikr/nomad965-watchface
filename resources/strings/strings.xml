@@ -14,6 +14,8 @@
     <string id="ThemeSakura">Sakura Rose</string>
     <string id="ThemeOlive">Forest Olive</string>
     <string id="ThemeCoral">Sunset Coral</string>
+    <string id="ThemeMono">Pure Monochrome</string>
+    <string id="ThemeNightRed">Night Red Mono</string>
 
     <string id="SettingBarStyleTitle">Edge Bar Style</string>
     <string id="BarSegmented">Segmented (10 Blocks)</string>

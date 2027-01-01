@@ -15,7 +15,8 @@ class Nomad965SettingsMenu extends WatchUi.Menu2 {
         return [
             "Emerald Mint", "Amp Yellow", "Electric Cyan", "Desert Gold",
             "Trail Orange", "Stealth Ice", "Crimson Tactical", "Ultraviolet Pulse",
-            "Ocean Cobalt", "Sakura Rose", "Forest Olive", "Sunset Coral"
+            "Ocean Cobalt", "Sakura Rose", "Forest Olive", "Sunset Coral",
+            "Pure Monochrome", "Night Red Mono"
         ] as Array<String>;
     }
 
