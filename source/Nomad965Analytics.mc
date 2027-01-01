@@ -178,4 +178,29 @@ module NomadAnalytics {
         }
         return "HOLD";
     }
+
+    //! Offline Solar UV Index estimate (0..11) from solar elevation angle & rain/cloud cover.
+    function computeEstimatedUvIndex(sunElevDeg as Double, rainPct as Number?) as Number {
+        if (sunElevDeg <= 2.0d) { return 0; }
+        var sinEl = Math.sin(sunElevDeg * 0.017453292519943295d);
+        if (sinEl <= 0.0d) { return 0; }
+        var uv = 11.5d * Math.pow(sinEl, 1.25d);
+        if (rainPct != null && rainPct >= 50) {
+            uv *= 0.65d;
+        } else if (rainPct != null && rainPct >= 30) {
+            uv *= 0.85d;
+        }
+        var res = Math.round(uv).toNumber();
+        if (res < 0) { return 0; }
+        if (res > 11) { return 11; }
+        return res;
+    }
+
+    function uvIndexColor(uv as Number) as Number {
+        if (uv <= 2) { return 0x22C55E; }
+        if (uv <= 5) { return 0xEAB308; }
+        if (uv <= 7) { return 0xF97316; }
+        if (uv <= 10) { return 0xEF4444; }
+        return 0xC084FC;
+    }
 }

@@ -48,6 +48,7 @@ class NomadSnapshot {
     public var rainPct as Number? = null;
     public var humidity as Number? = null;
     public var windKph as Number? = null;
+    public var uvIndex as Number = 0;
     public var weatherCond as Number? = null;
     public var hourlyRain as Array<Number> = [] as Array<Number>;
     public var dryWindowLabel as String = "HOURLY";
@@ -393,8 +394,9 @@ class NomadDataProvider {
             }
         }
 
-        // Synthesize Feels-Like, Dry-Window, BB Runway, Gym/Swim/Hike Readiness & Auto-Morph
+        // Synthesize Feels-Like, UV Index, Dry-Window, BB Runway, Gym/Swim/Hike Readiness & Auto-Morph
         snap.feelsLikeC = NomadAnalytics.computeFeelsLikeC(snap.tempC, snap.humidity, snap.windKph);
+        snap.uvIndex = NomadAnalytics.computeEstimatedUvIndex(snap.salah.sunElevationDeg, snap.rainPct);
         snap.dryWindowLabel = NomadAnalytics.computeDryWindowLabel(snap.hourlyRain);
         snap.bbRunwayLabel = NomadAnalytics.computeBbRunwayLabel(snap.bodyBattery, snap.bbVelocityPerHr);
         snap.readinessScore = NomadAnalytics.computeReadinessScore(snap.bodyBattery, snap.stress, snap.recoveryHours);

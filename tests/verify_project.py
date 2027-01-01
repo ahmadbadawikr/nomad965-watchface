@@ -329,13 +329,17 @@ class TestMonkeyCStaticBestPractices(unittest.TestCase):
         view_code = _read_text(os.path.join(ROOT, "source/Nomad965View.mc"))
         for sym in (
             "onEnterSleep()", "onExitSleep()", "drawAod(", "Graphics.COLOR_BLACK",
+            "drawLeftWing(", "drawRightWing(",
             "drawTimelineLens(", "drawSolarQiblaLens(", "drawStormHikeLens(",
             "drawReadinessJetLagLens(", "drawFiveSalahLens(", "drawStressClimbLens(",
         ):
             self.assertIn(sym, view_code)
 
         analytics_code = _read_text(os.path.join(ROOT, "source/Nomad965Analytics.mc"))
-        for sym in ("computeFeelsLikeC(", "computeDryWindowLabel(", "computeBbRunwayLabel("):
+        for sym in (
+            "computeFeelsLikeC(", "computeDryWindowLabel(",
+            "computeBbRunwayLabel(", "computeEstimatedUvIndex(",
+        ):
             self.assertIn(sym, analytics_code)
 
         data_code = _read_text(os.path.join(ROOT, "source/Nomad965Data.mc"))

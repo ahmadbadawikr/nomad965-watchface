@@ -204,6 +204,7 @@ class Nomad965View extends WatchUi.WatchFace {
         drawQuadrant(dc, cx, cy, 3, _edgeSe, snap);
 
         drawTopHeader(dc, cx, snap);
+        drawLeftWing(dc, snap);
         drawLeftClock(dc, snap);
 
         dc.setColor(0x1E2736, Graphics.COLOR_TRANSPARENT);
@@ -215,6 +216,7 @@ class Nomad965View extends WatchUi.WatchFace {
         drawWeatherStormBlock(dc, snap);
         drawHrBlock(dc, snap);
         drawReadinessSpo2Row(dc, snap);
+        drawRightWing(dc, snap);
 
         var nowSec = Time.now().value();
         var activeDeck = (nowSec < _manualOverrideUntil)
@@ -529,7 +531,7 @@ class Nomad965View extends WatchUi.WatchFace {
         var dSign = (snap.baroDelta3h >= 0.0f) ? "+" : "";
         var baroTxt = NomadAnalytics.baroStateLabel(snap.baroState) + " " + dSign + snap.baroDelta3h.format("%.1f");
         dc.setColor(stormCol, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(378, 168, _fontMicro, baroTxt, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(374, 168, _fontMicro, baroTxt, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var rainPct = snap.rainPct;
         var altM = snap.altitudeM;
@@ -546,14 +548,14 @@ class Nomad965View extends WatchUi.WatchFace {
         if (flC != null) {
             var flCol = (flC >= 33) ? 0xFB923C : ((flC <= 12) ? 0x38BDF8 : 0x94A3B8);
             dc.setColor(flCol, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(378, 190, _fontMicro, "FL" + formatTemp(flC, snap.useCelsius), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(374, 190, _fontMicro, "FL" + formatTemp(flC, snap.useCelsius), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         // Daylight progress bar
         dc.setColor(0x1B2331, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(242, 203, 132, 4, 2);
+        dc.fillRoundedRectangle(242, 203, 128, 4, 2);
         if (snap.salah.isDaylight) {
-            var sunW = Math.round(snap.salah.daylightPct * 132.0f).toNumber();
+            var sunW = Math.round(snap.salah.daylightPct * 128.0f).toNumber();
             if (sunW > 2) {
                 dc.setColor(0x38BDF8, Graphics.COLOR_TRANSPARENT);
                 dc.fillRoundedRectangle(242, 203, sunW, 4, 2);
@@ -579,20 +581,20 @@ class Nomad965View extends WatchUi.WatchFace {
 
         if (hrVal >= 115) {
             dc.setColor(hrCol, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(378, 225, _fontMicro, NomadAnalytics.hrZoneLabel(hrVal), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(374, 225, _fontMicro, NomadAnalytics.hrZoneLabel(hrVal), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             var rhr = snap.restingHr;
             var rhrStr = (rhr != null) ? ("R" + rhr.format("%d")) : "R--";
             var pkStr = (snap.hrHistory.size() > 0) ? (" ^" + snap.hrMax.format("%d")) : "";
             dc.setColor(0x7C889E, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(378, 225, _fontMicro, rhrStr + pkStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(374, 225, _fontMicro, rhrStr + pkStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         var pts = snap.hrHistory;
         var n = pts.size();
         if (n >= 2) {
             var gx = 242.0f;
-            var gw = 132.0f;
+            var gw = 128.0f;
             var gyTop = 242.0f;
             var gh = 24.0f;
             var minV = snap.hrMin.toFloat();
@@ -610,11 +612,11 @@ class Nomad965View extends WatchUi.WatchFace {
             }
             var lastY = Math.round(gyTop + gh - ((pts[n - 1].toFloat() - minV) / span) * gh).toNumber();
             dc.setColor(hrCol, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(374, lastY, 3);
+            dc.fillCircle(370, lastY, 3);
         } else {
             dc.setPenWidth(1);
             dc.setColor(0x1E2736, Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(242, 254, 374, 254);
+            dc.drawLine(242, 254, 370, 254);
         }
     }
 
@@ -629,7 +631,103 @@ class Nomad965View extends WatchUi.WatchFace {
         dc.fillCircle(245, 284, 3);
         dc.drawText(252, 284, _fontMicro, rTxt, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(0x2DD4BF, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(376, 284, _fontMicro, o2Str, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(372, 284, _fontMicro, o2Str, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // =========================================================================
+    // SYMMETRICAL 9 O'CLOCK & 3 O'CLOCK VERTICAL COCKPIT FLANK WINGS
+    // =========================================================================
+    private function drawLeftWing(dc as Dc, snap as NomadSnapshot) as Void {
+        var wx = 56;
+        var vel = snap.bbVelocityPerHr;
+        var vCol = (vel >= 0.3f) ? 0x22C55E : ((vel <= -3.0f) ? 0xF97316 : 0x38BDF8);
+
+        dc.setColor(0x7C889E, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(wx, 182, _fontMicro, "BB/H", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        // Center-zero vertical velocity gauge (y = 194..242, mid = 218)
+        dc.setColor(0x161C26, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(wx - 3, 194, 6, 48, 3);
+
+        var norm = vel / 6.0f;
+        if (norm > 1.0f) { norm = 1.0f; }
+        if (norm < -1.0f) { norm = -1.0f; }
+        var barH = Math.round(((norm < 0.0f) ? -norm : norm) * 22.0f).toNumber();
+        if (barH < 3) { barH = 3; }
+
+        dc.setColor(vCol, Graphics.COLOR_TRANSPARENT);
+        if (vel >= 0.0f) {
+            dc.fillRoundedRectangle(wx - 3, 218 - barH, 6, barH, 3);
+        } else {
+            dc.fillRoundedRectangle(wx - 3, 218, 6, barH, 3);
+        }
+        // Zero center tick
+        dc.setColor(0xCBD5E1, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(wx - 5, 217, 10, 2);
+
+        var vSign = (vel >= 0.0f) ? "+" : "";
+        dc.setColor(vCol, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(wx, 255, _fontMicro, vSign + vel.format("%.1f"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        // Compact BB Runway readout
+        var runShort = "HLD";
+        var bb = snap.bodyBattery;
+        if (bb != null) {
+            if (vel <= -0.3f) {
+                var rem = (bb - 5).toFloat();
+                if (rem < 0.0f) { rem = 0.0f; }
+                var hrs = Math.round(rem / (-vel)).toNumber();
+                if (hrs > 48) { hrs = 48; }
+                runShort = hrs.format("%d") + "H";
+            } else if (vel >= 0.3f) {
+                var need = (100 - bb).toFloat();
+                if (need <= 0.0f) {
+                    runShort = "MAX";
+                } else {
+                    var chg = Math.round(need / vel).toNumber();
+                    if (chg > 48) { chg = 48; }
+                    runShort = "+" + chg.format("%d") + "H";
+                }
+            }
+        }
+        dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(wx, 273, _fontMicro, runShort, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    private function drawRightWing(dc as Dc, snap as NomadSnapshot) as Void {
+        var wx = 398;
+        var uv = snap.uvIndex;
+        var uvCol = NomadAnalytics.uvIndexColor(uv);
+
+        dc.setColor(uvCol, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(wx, 182, _fontMicro, "UV" + uv.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        // Vertical Solar UV Intensity bar (y = 194..242, fills bottom-up 0..11)
+        dc.setColor(0x161C26, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(wx - 3, 194, 6, 48, 3);
+        if (uv > 0) {
+            var uvH = Math.round((uv.toFloat() / 11.0f) * 48.0f).toNumber();
+            if (uvH < 5) { uvH = 5; }
+            if (uvH > 48) { uvH = 48; }
+            dc.setColor(uvCol, Graphics.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(wx - 3, 242 - uvH, 6, uvH, 3);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(wx, 242 - uvH + 2, 2);
+        }
+
+        var hum = snap.humidity;
+        var hStr = (hum != null) ? ("H" + hum.format("%d") + "%") : "H--";
+        dc.setColor(0x38BDF8, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(wx, 255, _fontMicro, hStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        var wk = snap.windKph;
+        var wStr = "W--";
+        if (wk != null) {
+            var wv = snap.useMetric ? wk : Math.round(wk.toFloat() * 0.621371f).toNumber();
+            wStr = "W" + wv.format("%d") + (snap.useMetric ? "k" : "m");
+        }
+        dc.setColor(0x94A3B8, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(wx, 273, _fontMicro, wStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // =========================================================================
